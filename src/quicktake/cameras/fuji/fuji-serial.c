@@ -317,6 +317,8 @@ static void trim_spaces(char *str) {
 /* Get information from the camera */
 static uint8 fuji_get_information(void) {
   uint16 available_features = 0;
+  uint8 i;
+
   fuji_start();
 
   fuji_prepare_packet(FUJI_CMD_PIC_COUNT);
@@ -360,21 +362,44 @@ static uint8 fuji_get_information(void) {
     case FUJI_DS7:
       available_features = CAM_CAN_GET_THUMBNAIL;
       break;
-    case FUJI_DX8:
-      available_features = CAM_CAN_SET_CAMERA_TIME|
-                           CAM_CAN_SET_CAMERA_NAME|
-                           CAM_CAN_SET_FLASH|
-                           CAM_CAN_TAKE_PICTURE|
-                           CAM_CAN_DELETE_PICTURES;
+    default:
+      fuji_prepare_packet(FUJI_CMD_GET_CMDS);
+      if (send_command(1) != 0) {
+        return -1;
+      }
+      for (i = 0; i < response_len; i++) {
+        switch(buffer[i]) {
+          case FUJI_CMD_DELETE_PIC:
+            available_features |= CAM_CAN_DELETE_PICTURES;
+            PC_DEBUG_PRINTF("- can delete\n");
+            break;
+          case FUJI_CMD_TAKE_PIC:
+            available_features |= CAM_CAN_TAKE_PICTURE;
+            PC_DEBUG_PRINTF("- can take picture\n");
+            break;
+          case FUJI_CMD_SET_FLASH:
+            available_features |= CAM_CAN_SET_FLASH;
+            PC_DEBUG_PRINTF("- can set flash mode\n");
+            break;
+          case FUJI_CMD_CHARGE_FLASH:
+            available_features |= CAM_CAN_SET_CAMERA_NAME;
+            PC_DEBUG_PRINTF("- can set cam name\n");
+            break;
+          case FUJI_CMD_SET_DATE:
+            available_features |= CAM_CAN_SET_CAMERA_TIME;
+            PC_DEBUG_PRINTF("- can set cam date\n");
+            break;
+        }
+      }
       break;
   }
 
 #ifdef __CC65__
     fuji_callbacks[CAM_FEATURES] |= available_features;
 #endif
+  PC_DEBUG_PRINTF("Found features: %16B\n", available_features);
 
   if (available_features & CAM_CAN_SET_FLASH) {
-
     fuji_prepare_packet(FUJI_CMD_GET_FLASH);
     if (send_command(1) != 0) {
       return -1;
@@ -382,7 +407,7 @@ static uint8 fuji_get_information(void) {
     cam_info.flash_mode = buffer[0];
     PC_DEBUG_PRINTF("Flash mode: %d\n", cam_info.flash_mode);
   }
-  
+
   if (available_features & CAM_CAN_SET_CAMERA_NAME) {
     fuji_prepare_packet(FUJI_CMD_GET_CAM_ID);
     if (send_command(1) != 0) {
@@ -608,7 +633,7 @@ static uint8 fuji_delete_pictures(void) {
   fuji_prepare_packet(FUJI_CMD_DELETE_PIC);
   fuji_packet_set_numargs(2);
 
-  for (command_packet[FUJI_ARG_IDX] = cam_info.num_pics; 
+  for (command_packet[FUJI_ARG_IDX] = cam_info.num_pics;
        command_packet[FUJI_ARG_IDX] > 0;
        command_packet[FUJI_ARG_IDX]--) {
     if (send_command(1) != 0) {

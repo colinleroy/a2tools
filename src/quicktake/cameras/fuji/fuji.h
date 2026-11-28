@@ -26,7 +26,8 @@ extern uint8 do_debug;
 #define FUJI_CMD_PIC_COUNT     0x0B
 #define FUJI_CMD_PIC_SIZE      0x17
 
-/* TODO test this on QT200 */
+#define FUJI_CMD_GET_CMDS      0x4C
+
 #define FUJI_CMD_DELETE_PIC    0x19
 #define FUJI_CMD_TAKE_PIC      0x27
 #define FUJI_CMD_GET_FLASH     0x30
