@@ -7,12 +7,12 @@
  */
 
 typedef enum {
-  SP_DEVICE_STATUS         = 0x00,
-  SP_DEVICE_CONTROL_BLOCK,
-  SP_NEWLINE_STATUS,
-  SP_DEVICE_INFORMATION_BLOCK,
+  SP_DEVICE_STATUS            = 0x00,
+  SP_DEVICE_CONTROL_BLOCK     = 0x01,
+  SP_NEWLINE_STATUS           = 0x02,
+  SP_DEVICE_INFORMATION_BLOCK = 0x03,
 
-  SP_UNIDISK_35_STATUS    = 0x05
+  SP_UNIDISK_35_STATUS        = 0x05
 } smartport_status_code;
 
 typedef enum {
@@ -52,8 +52,8 @@ typedef enum {
   SP_WRITE_ALLOWED   = 1<<6,
   SP_READ_ALLOWED    = 1<<5,
   SP_IS_ONLINE       = 1<<4,
-  SP_FORMAT_FORBIDDEN= 1<<3,
-  SP_WRITE_UNPROT    = 1<<2,
+  SP_FORMAT_ALLOWED  = 1<<3,
+  SP_WRITE_PROTECTED = 1<<2,
   SP_INTERRUPTING    = 1<<1,
   SP_IS_OPEN         = 1<<0
 } smartport_device_flags;
@@ -111,8 +111,8 @@ unsigned char __fastcall__ getnextsmartportslot(unsigned char slot);
  * in the given slot, or zero on failure. */
 unsigned char __fastcall__ smartportgetunitcount(unsigned char slot);
 
-/* Gets the status for a given Smartport slot/unit. 
- * Returns the raw response's buffer address, or NULL on failure. */ 
+/* Gets the status for a given Smartport slot/unit.
+ * Returns the raw response's buffer address, or NULL on failure. */
 smartport_error __fastcall__ smartport_get_status(unsigned char slot, unsigned char unit,
                                                   unsigned char status_type,
                                                   smartport_status_response *buffer);

@@ -29,6 +29,7 @@ PARAM_BUFFER=2
 STATUS_CODE =4
 
 STATUS_DIB_BLOCK_HI = 3
+STATUS_DIB_NAME_LEN = 4
 STATUS_DIB_NAME     = 5
 STATUS_DIB_ENDNAME  = STATUS_DIB_NAME+16
 
@@ -150,9 +151,13 @@ command:.byte     $00
         sta       ptr1        ; Store buffer
         stx       ptr1+1
 
-        ; Shortcut: overwrite the 16th character of the unit name
+        ; Shortcut: overwrite the last+1 character of the unit name
         ; with terminator, in order to avoid having to copy the data.
-        ldy       #STATUS_DIB_ENDNAME
+        ldy       #STATUS_DIB_NAME_LEN
+        lda       (ptr1),y
+        clc
+        adc       #STATUS_DIB_NAME
+        tay
         lda       #$00
         sta       (ptr1),y
 
@@ -170,4 +175,3 @@ smartport_id_bytes:       .byte $20, $00, $03, $00
 
 .segment "BSS"
 smartport_params:         .res 9
-smartport_buffer:         .res 9
