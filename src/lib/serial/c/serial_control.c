@@ -68,6 +68,18 @@ void simple_serial_dtr_onoff(unsigned char on) {
   }
 }
 
+void simple_serial_rts_onoff(unsigned char on) {
+  int b;
+
+  if (on) {
+    b = TIOCM_RTS;
+    ioctl(ttyfd, TIOCMBIS, &b);
+  } else {
+    b = TIOCM_RTS;
+    ioctl(ttyfd, TIOCMBIC, &b);
+  }
+}
+
 /* Fixme only handles none/even on PC */
 void simple_serial_set_parity(unsigned int p) {
   struct termios tty;

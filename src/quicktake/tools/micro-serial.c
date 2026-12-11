@@ -9,13 +9,15 @@
 #include "cameras/qt-serial.h"
 #include "cameras/qt-thumbs.h"
 
-extern void *qt1x0_callbacks[];
-extern void *fuji_callbacks[];
+extern void *casio_qv_callbacks[];
 extern void *dc50_callbacks[];
 extern void *dc2x0_callbacks[];
-extern void *sierra_callbacks[];
-extern void *ps350_callbacks[];
 extern void *dy10c_callbacks[];
+extern void *fuji_callbacks[];
+extern void *ps350_callbacks[];
+extern void *qt1x0_callbacks[];
+extern void *sierra_callbacks[];
+
 extern char *opt_tty_path;
 extern int opt_tty_speed;
 
@@ -104,7 +106,7 @@ int main(int argc, char *argv[]) {
   if (argc < 3) {
     printf("Usage: %s camera_model tty_path [command] [command parameter]\n"
            "\n"
-           "       camera_models: qt1x0, fuji, dc50, dc2x0, sierra, ps350, dy10c\n"
+           "       camera_models: cqv, dc50, dc2x0, dy10c, fuji, ps350, qt1x0, sierra\n"
            "       tty_path:      /dev/ttyUSB0 for example\n"
            "       command:       get (parameter: picture number)\n"
            "                      thumb (parameter: picture number)\n"
@@ -119,20 +121,22 @@ int main(int argc, char *argv[]) {
            argv[0]);
     exit(1);
   }
-  if (!strcmp(argv[1], "qt1x0")) {
-    setup_pointers(qt1x0_callbacks);
-  } else if (!strcmp(argv[1], "fuji")) {
-    setup_pointers(fuji_callbacks);
+  if (!strcmp(argv[1], "cqv")) {
+    setup_pointers(casio_qv_callbacks);
   } else if (!strcmp(argv[1], "dc50")) {
     setup_pointers(dc50_callbacks);
   } else if (!strcmp(argv[1], "dc2x0")) {
     setup_pointers(dc2x0_callbacks);
-  } else if (!strcmp(argv[1], "sierra")) {
-    setup_pointers(sierra_callbacks);
-  } else if (!strcmp(argv[1], "ps350")) {
-    setup_pointers(ps350_callbacks);
   } else if (!strcmp(argv[1], "dy10c")) {
     setup_pointers(dy10c_callbacks);
+  } else if (!strcmp(argv[1], "fuji")) {
+    setup_pointers(fuji_callbacks);
+  } else if (!strcmp(argv[1], "ps350")) {
+    setup_pointers(ps350_callbacks);
+  } else if (!strcmp(argv[1], "qt1x0")) {
+    setup_pointers(qt1x0_callbacks);
+  } else if (!strcmp(argv[1], "sierra")) {
+    setup_pointers(sierra_callbacks);
   } else {
     printf("Unknown model '%s'\n", argv[1]);
     exit(1);

@@ -86,20 +86,58 @@ void *casio_qv_callbacks[] = {
 extern camera_info cam_info;
 extern thumb_info th_info;
 
+#define STX 0x02
+#define ETX 0x03
+#define ENQ 0x05
+#define ACK 0x06
+#define DC2 0x12
+#define NAK 0x15
+#define ETB 0x17
+
 #pragma warn(unused-param, push, off)
 /* Wakeup and detect a Casio QV camera
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 casio_qv_wakeup(CamSpeed speed) {
-  uint8 tries = 2, c;
+  uint8 tries = 6, c;
   cputs("Pinging Casio QV camera... ");
 
-  simple_serial_set_speed(SER_BAUD_19200);
-  simple_serial_set_parity(SER_PAR_EVEN);
+  simple_serial_set_speed(SER_BAUD_9600);
+  simple_serial_set_parity(SER_PAR_NONE);
 
   /* Flush shit */
   while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
-  return QT_MODEL_UNKNOWN;
+
+  #ifdef __CC65__
+    if (!is_iigs) {
+      simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
+      sleep(1);
+      simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
+    } else
+  #endif
+    {
+      /* Well that's gonna be annoying on the //c */
+      simple_serial_rts_onoff(0);
+    }
+
+again:
+  simple_serial_putc(ENQ);
+  if (simple_serial_read_no_irq((char *)&c, 1) == EOF) {
+    goto again;
+  }
+  switch(c) {
+    case ACK:
+    case ENQ:
+      return QT_MODEL_CASIO_QV;
+    case NAK:
+      goto again;
+    default:
+      while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
+      if (tries--) {
+        goto again;
+      }
+      return QT_MODEL_UNKNOWN;
+  }
 }
 #pragma warn(unused-param, pop)
 

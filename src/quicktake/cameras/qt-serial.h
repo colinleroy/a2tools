@@ -5,16 +5,16 @@
 #include <time.h>
 #include <sys/types.h>
 
-#define QT_MODEL_UNKNOWN 0
-#define QT_MODEL_100     1
-#define QT_MODEL_150     2
-#define QT_MODEL_FUJI    3
-#define QT_MODEL_DC50    4
-#define QT_MODEL_SIERRA  5
-#define QT_MODEL_PS350   6
-#define QT_MODEL_DY10C   7
-#define QT_MODEL_DC2X0   8
-
+#define QT_MODEL_UNKNOWN  0
+#define QT_MODEL_100      1
+#define QT_MODEL_150      2
+#define QT_MODEL_FUJI     3
+#define QT_MODEL_DC50     4
+#define QT_MODEL_SIERRA   5
+#define QT_MODEL_PS350    6
+#define QT_MODEL_DY10C    7
+#define QT_MODEL_DC2X0    8
+#define QT_MODEL_CASIO_QV 9
 #define CAM_FEATURES        0
 #define CAM_WAKEUP          1
 #define CAM_SET_SPEED       2
