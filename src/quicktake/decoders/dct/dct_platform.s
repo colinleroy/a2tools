@@ -36,8 +36,7 @@
         .importzp _tmp10, _tmp11, _tmp12, _tmp13
         .importzp _z5, _z10, _z11, _z12, _z13_0, _z13_1
 
-; Not a convenience to change. We want 1 for 7-bits precision
-DESCALE_FACTOR = 1
+        .include "dct_platform.inc"
 
 CACHE_END = _cache + CACHE_SIZE
 .assert <CACHE_END = 0, error
@@ -91,7 +90,7 @@ check_magic:
         bne      fine_or_super
 normal:
         ; Update variables that are set for Fine by default
-        lda      #0
+        lda      #IMGSIZE_SMALL
         sta      _image_size
         lda      #20
         sta      _blocks_per_row

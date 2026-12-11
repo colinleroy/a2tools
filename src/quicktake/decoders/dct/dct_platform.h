@@ -1,6 +1,8 @@
 #include "platform.h"
 
 #define DESCALE_FACTOR 1
+#define IMGSIZE_SMALL  0
+#define IMGSIZE_NORMAL 1
 
 void get_coeffs(void);
 void get_bitval(void);

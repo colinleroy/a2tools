@@ -23,6 +23,8 @@
         .importzp _zp6, _zp7, _zp8, _zp9, _zp10, _zp11, _zp12, _zp13
         .importzp tmp3, tmp4, ptr1, ptr2, ptr3, ptr4
 
+        .include "dct_platform.inc"
+
 ; For _get_coeffs
 _scan        = _zp8
 _ign_bits    = _zp10
@@ -172,7 +174,7 @@ COEF_LOW = <(_raw_image+DECODE_WIDTH+(BAND_HEIGHT-4)*RAW_WIDTH)
 .endproc
 
 ; Default for fine/superfine images
-_image_size:            .byte 1
+_image_size:            .byte IMGSIZE_NORMAL
 _blocks_per_band:       .word 2400/(DECODE_HEIGHT/BAND_HEIGHT)
 _blocks_per_row:        .byte 40
 
