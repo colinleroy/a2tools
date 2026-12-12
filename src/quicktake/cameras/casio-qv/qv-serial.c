@@ -96,6 +96,22 @@ unsigned char cmd_buffer[6];
 #define NAK 0x15
 #define ETB 0x17
 
+struct {
+  const char *model;
+  uint32 revision;
+} qv_models[] = {
+  {"Casio QV-10",  0x00538b8f},
+  {"Casio QV-10",  0x00531719},
+  {"Casio QV-10A", 0x00800003},
+  {"Casio QV-70",  0x00835321},
+  {"Casio QV-100", 0x0103ba90},
+  {"Casio QV-300", 0x01048dc0},
+  {"Casio QV-700", 0x01a0e081},
+  {"Casio QV-770", 0x01a10000},
+  {"Casio QV-780", 0x01a00000},
+  {NULL,          0}
+};
+
 #pragma warn(unused-param, push, off)
 
 static uint8 ping(void) {
@@ -137,9 +153,9 @@ static uint8 casio_qv_wakeup(CamSpeed speed) {
 
 #ifdef __CC65__
   if (!is_iigs) {
-    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
-    sleep(1);
-    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
+    // simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
+    // sleep(1);
+    // simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
   } else
 #endif
   {
@@ -155,7 +171,7 @@ static uint8 casio_qv_wakeup(CamSpeed speed) {
 #pragma warn(unused-param, pop)
 
 static uint8 send_packet(unsigned char len) {
-  uint8 checksum, i;
+  uint8 checksum = 0, i;
 
   PC_DEBUG_BUFFER("CMD", cmd_buffer, len);
 
@@ -174,8 +190,9 @@ static uint8 send_packet(unsigned char len) {
     PC_DEBUG_PRINTF("No response\n");
     return -1;
   }
-  if (((~checksum) & 0xFF) != i) {
-    PC_DEBUG_PRINTF("Wrong checksum %02X, should be %02X\n", i, (~checksum) & 0xFF);
+  checksum = ~checksum;
+  if (checksum != i) {
+    PC_DEBUG_PRINTF("Wrong checksum %02X, should be %02X\n", i, checksum);
     return -1;
   }
 
@@ -184,14 +201,16 @@ static uint8 send_packet(unsigned char len) {
   return 0;
 }
 
+CamSpeed my_speed = SER_BAUD_9600;
+
 /* Send the speed upgrade command */
-static uint8 casio_qv_set_speed(CamSpeed speed) {
+static uint8 qv_set_speed_internal(CamSpeed speed) {
   cmd_buffer[0] = 'C';
   cmd_buffer[1] = 'B';
 
   switch (speed) {
-    case 9600:   cmd_buffer[2] = 46; break;
-    case 115200: cmd_buffer[2] =  3; break;
+    case SER_BAUD_9600:   cmd_buffer[2] = 46; break;
+    case SER_BAUD_115200: cmd_buffer[2] =  3; break;
   }
   if (send_packet(3) != 0) {
     return -1;
@@ -205,9 +224,63 @@ static uint8 casio_qv_set_speed(CamSpeed speed) {
   return ping();
 }
 
+/* We keep communication at 9600 by default, because we have to exit
+ * high speed manually at the end of sessions; otherwise a new session
+ * will fail. Instead, we'll toggle ourselves to 115200 during transfers.
+ */
+static uint8 casio_qv_set_speed(CamSpeed speed) {
+  my_speed = speed;
+  return 0;
+}
+
 /* Get information from the camera */
 static uint8 casio_qv_get_information(void) {
-  return -1;
+  uint8 c;
+  uint32 rev;
+
+  /* Battery */
+  cmd_buffer[0] = 'R';
+  cmd_buffer[1] = 'B';
+  cmd_buffer[2] = ENQ;
+  cmd_buffer[3] = 0xFF;
+  cmd_buffer[4] = 0xFE;
+  cmd_buffer[5] = 0xE6;
+  if (send_packet(6) != 0) {
+    return -1;
+  }
+  simple_serial_read_no_irq((char *)&c, 1);
+  switch (c >> 4) {
+    case 7:
+    case 6: cam_info.battery_level = 90; break;
+    case 5: cam_info.battery_level = 50; break;
+    default: cam_info.battery_level = 10; break;
+  }
+
+  /* Revision */
+  cmd_buffer[0] = 'S';
+  cmd_buffer[1] = 'U';
+  if (send_packet(2) != 0) {
+    return -1;
+  }
+  simple_serial_read_no_irq(buffer, 4);
+  rev = (buffer[0] << 24) | (buffer[1] << 16) | (buffer[2] << 8) | buffer[3];
+  PC_DEBUG_BUFFER("revision", buffer, 4);
+  for (c = 0; qv_models[c].model; c++) {
+    if (qv_models[c].revision == rev) {
+      strcpy(cam_info.name, qv_models[c].model);
+      break;
+    }
+  }
+
+  /* Number of pictures */
+  cmd_buffer[0] = 'M';
+  cmd_buffer[1] = 'P';
+  if (send_packet(2) != 0) {
+    return -1;
+  }
+  simple_serial_read_no_irq(&cam_info.num_pics, 1);
+
+  return 0;
 }
 
 static void casio_qv_get_filename(uint8 n_pic, char *dirname, char *filename) {
