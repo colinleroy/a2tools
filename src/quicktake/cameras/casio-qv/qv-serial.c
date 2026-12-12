@@ -86,6 +86,8 @@ void *casio_qv_callbacks[] = {
 extern camera_info cam_info;
 extern thumb_info th_info;
 
+unsigned char cmd_buffer[6];
+
 #define STX 0x02
 #define ETX 0x03
 #define ENQ 0x05
@@ -95,30 +97,9 @@ extern thumb_info th_info;
 #define ETB 0x17
 
 #pragma warn(unused-param, push, off)
-/* Wakeup and detect a Casio QV camera
- * Returns 0 if successful, -1 otherwise
- */
-static uint8 casio_qv_wakeup(CamSpeed speed) {
+
+static uint8 ping(void) {
   uint8 tries = 6, c;
-  cputs("Pinging Casio QV camera... ");
-
-  simple_serial_set_speed(SER_BAUD_9600);
-  simple_serial_set_parity(SER_PAR_NONE);
-
-  /* Flush shit */
-  while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
-
-  #ifdef __CC65__
-    if (!is_iigs) {
-      simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
-      sleep(1);
-      simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
-    } else
-  #endif
-    {
-      /* Well that's gonna be annoying on the //c */
-      simple_serial_rts_onoff(0);
-    }
 
 again:
   simple_serial_putc(ENQ);
@@ -128,7 +109,8 @@ again:
   switch(c) {
     case ACK:
     case ENQ:
-      return QT_MODEL_CASIO_QV;
+      PC_DEBUG_PRINTF("ping success\n");
+      return 0;
     case NAK:
       goto again;
     default:
@@ -136,16 +118,91 @@ again:
       if (tries--) {
         goto again;
       }
-      return QT_MODEL_UNKNOWN;
+      PC_DEBUG_PRINTF("ping error\n");
+      return -1;
   }
+}
+/* Wakeup and detect a Casio QV camera
+ * Returns 0 if successful, -1 otherwise
+ */
+static uint8 casio_qv_wakeup(CamSpeed speed) {
+  uint8 c;
+  cputs("Pinging Casio QV camera... ");
+
+  simple_serial_set_speed(SER_BAUD_9600);
+  simple_serial_set_parity(SER_PAR_NONE);
+
+  /* Flush shit */
+  while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
+
+#ifdef __CC65__
+  if (!is_iigs) {
+    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
+    sleep(1);
+    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
+  } else
+#endif
+  {
+    /* Well that's gonna be annoying on the //c */
+    simple_serial_rts_onoff(0);
+  }
+
+  if (ping() == 0) {
+    return QT_MODEL_CASIO_QV;
+  }
+  return QT_MODEL_UNKNOWN;
 }
 #pragma warn(unused-param, pop)
 
-static CamSpeed my_speed = SER_BAUD_9600;
+static uint8 send_packet(unsigned char len) {
+  uint8 checksum, i;
+
+  PC_DEBUG_BUFFER("CMD", cmd_buffer, len);
+
+  for (i = 0; i < len; i++) {
+    checksum += cmd_buffer[i];
+  }
+
+  if (ping() != 0) {
+    return -1;
+  }
+
+  simple_serial_write(cmd_buffer, len);
+
+  /* Get ~checksum from camera */
+  if (simple_serial_read_no_irq((char *)&i, 1) != 0) {
+    PC_DEBUG_PRINTF("No response\n");
+    return -1;
+  }
+  if (((~checksum) & 0xFF) != i) {
+    PC_DEBUG_PRINTF("Wrong checksum %02X, should be %02X\n", i, (~checksum) & 0xFF);
+    return -1;
+  }
+
+  /* Send ACK */
+  simple_serial_putc(ACK);
+  return 0;
+}
 
 /* Send the speed upgrade command */
 static uint8 casio_qv_set_speed(CamSpeed speed) {
-  return -1;
+  cmd_buffer[0] = 'C';
+  cmd_buffer[1] = 'B';
+
+  switch (speed) {
+    case 9600:   cmd_buffer[2] = 46; break;
+    case 115200: cmd_buffer[2] =  3; break;
+  }
+  if (send_packet(3) != 0) {
+    return -1;
+  }
+
+  platform_msleep(500);
+  /* Toggle speed */
+  simple_serial_set_speed(speed);
+
+  /* Verify communication by getting info from the camera */
+  return ping();
 }
 
 /* Get information from the camera */
