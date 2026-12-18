@@ -289,11 +289,170 @@ static void casio_qv_get_filename(uint8 n_pic, char *dirname, char *filename) {
         IS_NOT_NULL(dirname)?"/":"", n_pic);
 }
 
-static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
-  ui_get_image_header_str();
-  ui_get_image_str(640, 480, 0UL);
+static uint8 casio_qv_get_attr(uint8 n_pic) {
+  cmd_buffer[0] = 'D';
+  cmd_buffer[1] = 'Y';
+  cmd_buffer[2] = STX;
+  cmd_buffer[3] = n_pic;
+  if (ping()) {
+    PC_DEBUG_PRINTF("No reply\n");
+    return -1;
+  }
+  if (send_packet(4) != 0) {
+    return -1;
+  }
+  return simple_serial_read_no_irq(buffer, 1) == EOF ? -1 : 0;
+}
 
-  return -1;
+
+static uint8 casio_qv_show_thumb(uint8 n_pic) {
+  cmd_buffer[0] = 'D';
+  cmd_buffer[1] = 'A';
+  cmd_buffer[2] = n_pic;
+  return send_packet(3);
+}
+
+static uint8 casio_qv_set_pic(void) {
+  cmd_buffer[0] = 'D';
+  cmd_buffer[1] = 'L';
+  return send_packet(2);
+}
+
+static uint8 casio_qv_get_pic_data(int fd, uint8 thumb, off_t pic_size) {
+  uint8 checksum;
+  uint16 block_size, i;
+  off_t done_size = 0;
+  uint8 retries = 5;
+
+  cmd_buffer[0] = 'M';
+  cmd_buffer[1] = thumb ? 'K':'l';
+  if (send_packet(2)) {
+    return -1;
+  }
+
+  simple_serial_putc(DC2);
+  while (1) {
+    /* Read STX */
+    if (simple_serial_read_no_irq(buffer, 1) == EOF
+     || buffer[0] != STX) {
+send_nak:
+      simple_serial_putc(NAK);
+      if (retries--) {
+        continue;
+      } else {
+        goto io_err;
+      }
+    }
+
+    /* Read sector size */
+    if (simple_serial_read_no_irq(buffer, 2) == EOF) {
+io_err:
+      errno = EIO;
+      return -1;
+    }
+    i = block_size = (buffer[0] << 8) | buffer[1];
+    checksum = buffer[0] + buffer[1];
+
+    /* Get one sector */
+    if (simple_serial_read_no_irq(buffer, block_size) == EOF) {
+      goto io_err;
+    }
+
+    /* Compute checksum */
+    while (i--) {
+      checksum += buffer[i];
+    }
+
+    /* Get either ETB or ETX, plus checksum
+     * Get it in cmd_buffer to avoid overwriting buffer
+     */
+    if (simple_serial_read_no_irq(cmd_buffer, 2) == EOF) {
+      goto io_err;
+    }
+    checksum += cmd_buffer[0];
+    checksum = ~checksum;
+    if (cmd_buffer[1] != checksum) {
+      goto send_nak;
+    }
+
+    /* Write the data before ACKing */
+    if (write(fd, buffer, block_size) < block_size) {
+      errno = ENOSPC;
+      /* Write error. But keep reading from serial,
+       * otherwise we'll crash the camera. */
+    }
+    done_size += block_size;
+    progress_bar(-1, -1, scrw - 2, done_size, pic_size);
+
+    /* Ack the packet */
+    simple_serial_putc(ACK);
+    if (cmd_buffer[0] == ETB) {
+      continue;
+    } else if (cmd_buffer[0] == ETX) {
+      return 0;
+    } else {
+      goto io_err;
+    }
+  }
+  /* Unreachable */
+  goto io_err;
+}
+
+static uint8 qv_set_sector_size(void) {
+  cmd_buffer[0] = 'P';
+  cmd_buffer[1] = 'P';
+  cmd_buffer[2] = (2048 >> 8);
+  cmd_buffer[3] = (2048 & 0xFF);
+
+  if (ping()) {
+    return -1;
+  }
+
+  if (send_packet(4) != 0) {
+    return -1;
+  }
+  simple_serial_putc(ACK);
+  return 0;
+}
+
+#define DATA_SIZE_THUMB   (4L  *1024L)
+#define DATA_SIZE_YCC_VGA (460800L)
+#define DATA_SIZE_YCC_MAX (460800L)
+
+static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
+  uint8 r = -1;
+  uint8 vga;
+  off_t pic_size;
+
+  ui_get_image_header_str();
+
+  if (qv_set_speed_internal(SER_BAUD_115200)) {
+    return -1;
+  }
+
+  if (qv_set_sector_size() || casio_qv_get_attr(n_pic)) {
+    goto out;
+  }
+
+  vga = buffer[0] & 2;
+  pic_size = vga ? DATA_SIZE_YCC_VGA : DATA_SIZE_YCC_MAX;
+
+  ui_get_image_str(640, 480, pic_size);
+
+  if (pic_size > avail) {
+    errno = ENOSPC;
+    goto out;
+  }
+
+  if (casio_qv_show_thumb(n_pic)
+   || casio_qv_set_pic()) {
+    goto out;
+  }
+
+  r = casio_qv_get_pic_data(fd, 0, pic_size);
+out:
+  qv_set_speed_internal(SER_BAUD_9600);
+  return r;
 }
 
 static uint8 casio_qv_get_thumbnail(uint8 n_pic, int fd) {
