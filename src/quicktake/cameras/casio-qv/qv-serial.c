@@ -556,6 +556,10 @@ static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
   }
 
   vga = buffer[0] & 2;
+  if (!vga) {
+    cputs("Unsupported image format.\r\n");
+    goto out;
+  }
 
   if (DATA_SIZE_JPG > avail) {
     errno = ENOSPC;
