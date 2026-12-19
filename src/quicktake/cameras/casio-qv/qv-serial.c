@@ -409,6 +409,8 @@ static uint8 casio_qv_get_pic_data(int fd, uint8 thumb) {
   uint8 first_block;
   off_t pic_size;
   off_t done_size = 0;
+  int16 block_size;
+  uint8 i;
 
   /* No JPEG headers to add on thumbs */
   first_block = !thumb;
@@ -421,8 +423,13 @@ static uint8 casio_qv_get_pic_data(int fd, uint8 thumb) {
 
   simple_serial_putc(DC2);
   while (1) {
-    int16 block_size = casio_qv_read_block();
+    block_size = casio_qv_read_block();
 
+    // cprintf("block size %d\r\n", block_size);
+    // for (i = 0; i < 16; i++) {
+    //   cprintf(" %02X", buffer[i]);
+    // }
+    // cputs("\r\n");
     if (block_size < 0) {
       return -1;
     }
@@ -482,6 +489,8 @@ static uint8 casio_qv_get_pic_data(int fd, uint8 thumb) {
     done_size += block_size;
     progress_bar(-1, -1, scrw - 2, done_size, pic_size);
 
+    // cputc('.');
+    // cgetc();
     /* Ack the packet */
     simple_serial_putc(ACK);
 
@@ -517,7 +526,6 @@ static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
   uint8 vga;
 
   ui_get_image_header_str();
-
   if (qv_set_speed_internal(SER_BAUD_115200)) {
     return -1;
   }
@@ -551,6 +559,7 @@ static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
 
   r = casio_qv_get_pic_data(fd, 0);
 out:
+
   qv_set_speed_internal(SER_BAUD_9600);
   return r;
 }
