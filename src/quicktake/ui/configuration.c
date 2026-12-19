@@ -18,6 +18,7 @@ static cam_driver cameras[] = {
   {"QT1X0.ZX", "Apple Quicktake 100, 150"},
   {"FUJI.ZX",  "Apple Quicktake 200"},
   {"PS350.ZX", "Canon PowerShot 350"},
+  {"CQV.ZX",   "Casio QV (VGA)"},
   {"DY10C.ZX", "Chinon ES-3000"},
   {"DY10C.ZX", "Dycam 10-C"},
   {"SRRA.ZX",  "Epson PhotoPC PCDC001"},

@@ -11,6 +11,7 @@
 #include "progress_bar.h"
 #include "simple_serial.h"
 #include "qv.h"
+#include "qv-read-response.h"
 #include "../pc-debug.h"
 #include "../qt-serial.h"
 #include "../../decoders/qt-conv.h"
@@ -88,14 +89,6 @@ extern thumb_info th_info;
 
 unsigned char cmd_buffer[6];
 
-#define STX 0x02
-#define ETX 0x03
-#define ENQ 0x05
-#define ACK 0x06
-#define DC2 0x12
-#define NAK 0x15
-#define ETB 0x17
-
 struct {
   const char *model;
   uint32 revision;
@@ -153,15 +146,21 @@ static uint8 casio_qv_wakeup(CamSpeed speed) {
 
 #ifdef __CC65__
   if (!is_iigs) {
-    // simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
-    // sleep(1);
-    // simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
-  } else
-#endif
+    /* This counts on the adapter to have printer DTR wired
+     * to camera RTS */
+    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 1);
+    sleep(1);
+    simple_serial_slot_dtr_onoff(ser_params.printer_slot, 0);
+  } else {
+    /* Z8530 not yet handled */
+    return QT_MODEL_UNKNOWN;
+  }
+#else
   {
     /* Well that's gonna be annoying on the //c */
     simple_serial_rts_onoff(0);
   }
+#endif
 
   if (ping() == 0) {
     return QT_MODEL_CASIO_QV;
@@ -183,7 +182,7 @@ static uint8 send_packet(unsigned char len) {
     return -1;
   }
 
-  simple_serial_write(cmd_buffer, len);
+  simple_serial_write((char *)cmd_buffer, len);
 
   /* Get ~checksum from camera */
   if (simple_serial_read_no_irq((char *)&i, 1) != 0) {
@@ -262,8 +261,16 @@ static uint8 casio_qv_get_information(void) {
   if (send_packet(2) != 0) {
     return -1;
   }
-  simple_serial_read_no_irq(buffer, 4);
+  simple_serial_read_no_irq((char *)buffer, 4);
+#ifndef __CC65__
   rev = (buffer[0] << 24) | (buffer[1] << 16) | (buffer[2] << 8) | buffer[3];
+#else
+  ((unsigned char *)&rev)[0] = buffer[3];
+  ((unsigned char *)&rev)[1] = buffer[2];
+  ((unsigned char *)&rev)[2] = buffer[1];
+  ((unsigned char *)&rev)[3] = buffer[0];
+#endif
+
   PC_DEBUG_BUFFER("revision", buffer, 4);
   for (c = 0; qv_models[c].model; c++) {
     if (qv_models[c].revision == rev) {
@@ -278,7 +285,7 @@ static uint8 casio_qv_get_information(void) {
   if (send_packet(2) != 0) {
     return -1;
   }
-  simple_serial_read_no_irq(&cam_info.num_pics, 1);
+  simple_serial_read_no_irq((char *)&cam_info.num_pics, 1);
 
   return 0;
 }
@@ -301,7 +308,7 @@ static uint8 casio_qv_get_attr(uint8 n_pic) {
   if (send_packet(4) != 0) {
     return -1;
   }
-  return simple_serial_read_no_irq(buffer, 1) == EOF ? -1 : 0;
+  return simple_serial_read_no_irq((char *)buffer, 1) == EOF ? -1 : 0;
 }
 
 
@@ -399,12 +406,9 @@ static uint8 eoi[] = {
 };
 
 static uint8 casio_qv_get_pic_data(int fd, uint8 thumb) {
-  uint8 checksum, first_block;
-  uint16 y_size, u_size, v_size;
-  uint16 block_size, i;
-  uint32 bytes_to_save;
-  off_t done_size = 0, pic_size;
-  uint8 retries = 5;
+  uint8 first_block;
+  off_t pic_size;
+  off_t done_size = 0;
 
   /* No JPEG headers to add on thumbs */
   first_block = !thumb;
@@ -417,60 +421,31 @@ static uint8 casio_qv_get_pic_data(int fd, uint8 thumb) {
 
   simple_serial_putc(DC2);
   while (1) {
-    /* Read STX */
-    if (simple_serial_read_no_irq(buffer, 1) == EOF
-     || buffer[0] != STX) {
-send_nak:
-      simple_serial_putc(NAK);
-      if (retries--) {
-        continue;
-      } else {
-        goto io_err;
-      }
-    }
+    int16 block_size = casio_qv_read_block();
 
-    /* Read sector size */
-    if (simple_serial_read_no_irq(buffer, 2) == EOF) {
-io_err:
-      errno = EIO;
+    if (block_size < 0) {
       return -1;
-    }
-    i = block_size = (buffer[0] << 8) | buffer[1];
-    checksum = buffer[0] + buffer[1];
-
-    /* Get one sector */
-    if (simple_serial_read_no_irq(buffer, block_size) == EOF) {
-      goto io_err;
-    }
-
-    /* Compute checksum */
-    while (i--) {
-      checksum += buffer[i];
-    }
-
-    /* Get either ETB or ETX, plus checksum
-     * Get it in cmd_buffer to avoid overwriting buffer
-     */
-    if (simple_serial_read_no_irq(cmd_buffer, 2) == EOF) {
-      goto io_err;
-    }
-    checksum += cmd_buffer[0];
-    checksum = ~checksum;
-    if (cmd_buffer[1] != checksum) {
-      goto send_nak;
     }
 
     if (first_block) {
       uint16 written;
 
+#ifndef __CC65__
       pic_size = ((buffer[4] << 24)
                  | (buffer[5] << 16)
                  | (buffer[6] << 8)
-                 | (buffer[7]))
-                 + sizeof(soi_app_dqt)
-                 + 129
-                 + sizeof(sof_dht_sos)
-                 + sizeof(eoi);
+                 | (buffer[7]));
+#else
+      ((unsigned char *)&pic_size)[0] = buffer[7];
+      ((unsigned char *)&pic_size)[1] = buffer[6];
+      ((unsigned char *)&pic_size)[2] = buffer[5];
+      ((unsigned char *)&pic_size)[3] = buffer[4];
+#endif
+
+      pic_size += sizeof(soi_app_dqt)
+                + 129
+                + sizeof(sof_dht_sos)
+                + sizeof(eoi);
 
       ui_get_image_str(640, 480, pic_size);
 
@@ -493,31 +468,28 @@ io_err:
         errno = ENOSPC;
       }
       first_block = 0;
-    } else {
+    } else if (block_size > 0) {
     /* Write the data before ACKing */
       if (write(fd, buffer, block_size) < block_size) {
         errno = ENOSPC;
         /* Write error. But keep reading from serial,
          * otherwise we'll crash the camera. */
       }
+    } else {
+      /* Finally write the end of the file */
+      write(fd, eoi, sizeof(eoi));
     }
     done_size += block_size;
     progress_bar(-1, -1, scrw - 2, done_size, pic_size);
 
     /* Ack the packet */
     simple_serial_putc(ACK);
-    if (cmd_buffer[0] == ETB) {
-      continue;
-    } else if (cmd_buffer[0] == ETX) {
-      /* Finally write the end of the file */
-      write(fd, eoi, sizeof(eoi));
+
+    if (block_size == 0) {
       return 0;
-    } else {
-      goto io_err;
     }
   }
   /* Unreachable */
-  goto io_err;
 }
 
 static uint8 qv_set_sector_size(void) {
@@ -543,7 +515,6 @@ static uint8 qv_set_sector_size(void) {
 static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
   uint8 r = -1;
   uint8 vga;
-  off_t pic_size;
 
   ui_get_image_header_str();
 
@@ -551,7 +522,11 @@ static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
     return -1;
   }
 
-  if (qv_set_sector_size() || casio_qv_get_attr(n_pic)) {
+  if (qv_set_sector_size()) {
+    goto out;
+  }
+
+  if (casio_qv_get_attr(n_pic)) {
     goto out;
   }
 
@@ -566,8 +541,11 @@ static uint8 casio_qv_get_picture(uint8 n_pic, int fd, off_t avail) {
     goto out;
   }
 
-  if (casio_qv_show_thumb(n_pic)
-   || casio_qv_set_pic()) {
+  if (casio_qv_show_thumb(n_pic)) {
+    goto out;
+  }
+
+  if (casio_qv_set_pic()) {
     goto out;
   }
 

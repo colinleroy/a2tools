@@ -1,3 +1,4 @@
+#include <errno.h>
 #include "a2_features.h"
 #include "platform.h"
 #include "extended_conio.h"
@@ -17,15 +18,55 @@
 static uint8 c;
 
 /* Read a reply from the camera */
-uint8 casio_qv_read_response(char *dest, uint16 len) {
-  if (simple_serial_read_no_irq(dest, len) == EOF) {
-    PC_DEBUG_BUFFER("Short data", dest, len);
+int16 casio_qv_read_block(void) {
+  uint8 retries = 5;
+  uint8 checksum, eop[2];
+  int16 block_size, i;
+
+again:
+  /* Read STX */
+  if (simple_serial_read_no_irq((char *)buffer, 1) == EOF
+   || buffer[0] != STX) {
+send_nak:
+    simple_serial_putc(NAK);
+    if (retries--) {
+      goto again;
+    } else {
+      goto io_err;
+    }
+  }
+
+  /* Read sector size */
+  if (simple_serial_read_no_irq((char *)buffer, 2) == EOF) {
+io_err:
+    errno = EIO;
     return -1;
   }
-  PC_DEBUG_BUFFER("Data", dest, len);
-  /* Checksum */
-  c = serial_read_byte_no_irq();
-  PC_DEBUG_PRINTF("checksum %02X\n", c);
+  i = block_size = (buffer[0] << 8) | buffer[1];
+  checksum = buffer[0] + buffer[1];
 
-  return 0;
+  /* Get one sector */
+  if (simple_serial_read_no_irq((char *)buffer, block_size) == EOF) {
+    goto io_err;
+  }
+
+  /* Get either ETB or ETX, plus checksum
+   * Get it in eop to avoid overwriting buffer
+   */
+  if (simple_serial_read_no_irq((char *)eop, 2) == EOF) {
+    goto io_err;
+  }
+
+  /* Compute checksum */
+  while (i--) {
+    checksum += buffer[i];
+  }
+
+  checksum += eop[0];
+  checksum = ~checksum;
+  if (eop[1] != checksum) {
+    goto io_err;
+  }
+
+  return eop[0] == ETX ? 0 : block_size;
 }

@@ -3,6 +3,6 @@
 
 #include "platform.h"
 
-uint8 __fastcall__ casio_qv_read_response(char *dest, uint16 len);
+int16 __fastcall__ casio_qv_read_block(void);
 
 #endif
