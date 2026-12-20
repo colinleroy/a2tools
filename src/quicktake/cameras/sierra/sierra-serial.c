@@ -99,11 +99,6 @@ static void sierra_putc_slow(uint8 c) {
   simple_serial_putc(c);
 }
 
-static void sierra_flush(void) {
-  uint8 r;
-  while (simple_serial_read_no_irq((char *)&r, 1) != EOF);
-}
-
 uint8 first_packet = 1;
 
 static void sierra_write_packet(void) {
@@ -293,14 +288,13 @@ try_again:
   simple_serial_set_speed(SER_BAUD_19200);
 
   if (first_reset) {
-    /* Flush shit */
     if (do_debug) cputs("Flushing port\r\n");
-    sierra_flush();
+    simple_serial_flush();
     first_reset = 0;
   }
 
   /* Do the reset without interfering with buffer, so that we can reset anytime. */
-  i = 10;
+  i = 2;
   if (do_debug) cputs("Sending 0x00\r\n");
   sierra_putc_slow(0x00);
   while (i--) {
@@ -370,10 +364,13 @@ try_again:
 static uint8 sierra_wakeup(CamSpeed speed) {
   uint8 r;
   cputs("Pinging Sierra camera... ");
-  my_speed = speed;
+
+  /* Sierra cams at 115200bps throw framing errors
+   * on ACIA 6551. */
+  // my_speed = speed;
+  my_speed = SER_BAUD_19200;
 
   r = QT_MODEL_UNKNOWN;
-  my_speed = SER_BAUD_19200;
   if (sierra_reset() == 0) {
     r = QT_MODEL_SIERRA;
   }

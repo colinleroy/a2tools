@@ -93,7 +93,7 @@ uint8 ack_timeout;
 uint8 fuji_model;
 
 #define STD_WAIT 20
-#define SHORT_WAIT 5
+#define SHORT_WAIT 1
 
 uint16 response_len;
 uint8 response_continues;
@@ -109,18 +109,16 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 fuji_wakeup(CamSpeed speed) {
-  uint8 tries = 2, c;
+  uint8 c;
 
   cputs("Pinging Fuji camera... ");
 
   simple_serial_set_speed(SER_BAUD_9600);
   simple_serial_set_parity(SER_PAR_EVEN);
 
-  /* Flush shit */
-  while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
+  simple_serial_flush();
 
   /* Speed unused there */
-again:
   end_session();
 
   if (fuji_send_ping(SHORT_WAIT) == 0) {
@@ -129,9 +127,6 @@ again:
     fuji_get_information();
     return QT_MODEL_FUJI;
   } else {
-    if (--tries) {
-      goto again;
-    }
     cputs("Timeout.");
     return QT_MODEL_UNKNOWN;
   }

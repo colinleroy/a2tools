@@ -62,7 +62,7 @@ void qt1x0_load_thumb_data(uint8 line);
 static const char *qt1x0_get_quality_str(uint8 is_pic, uint8 mode);
 static const char *qt1x0_get_flash_str(uint8 is_pic, uint8 mode);
 
-/* Camera callbacks */  
+/* Camera callbacks */
 void *qt1x0_callbacks[] = {
   /* FEATURES */        (void *)qt1x0_features,
   /* WAKEUP */          qt1x0_wakeup,
@@ -160,7 +160,7 @@ static uint8 send_command(const char *cmd, uint8 len, uint8 ping, uint8 s_ack, u
 
 /* Get first data from the camera after connecting */
 static uint8 get_hello(void) {
-  
+
   if (simple_serial_read_no_irq((char *)buffer, 7) == EOF) {
     cputs("Timeout. ");
     return QT_MODEL_UNKNOWN;
@@ -222,8 +222,8 @@ static uint8 qt1x0_wakeup(CamSpeed speed) {
 
   simple_serial_set_speed(SER_BAUD_9600);
   simple_serial_set_parity(SER_PAR_NONE);
-  /* Flush shit */
-  while (simple_serial_read_no_irq((char *)&c, 1) != EOF) {}
+
+  simple_serial_flush();
 
   /* The Apple II printer port being closed right now,
    * we have to set DTR before clearing it.
@@ -453,7 +453,7 @@ static uint8 qt1x0_get_picture(uint8 n_pic, int fd, off_t avail) {
   }
 
 #ifndef __CC65__
-  pic_size_int = buffer[IMG_SIZE_IDX+2] 
+  pic_size_int = buffer[IMG_SIZE_IDX+2]
                + (buffer[IMG_SIZE_IDX+1] << 8)
                + (buffer[IMG_SIZE_IDX+0] << 16);
 #else

@@ -212,7 +212,8 @@ static uint8 ps350_wakeup(CamSpeed speed) {
 
   /* Flush shit */
   simple_serial_send_break(200);
-  while (!simple_serial_read_no_irq((char *)&c, 1));
+
+  simple_serial_flush();
 
   /* Tighter than building a packet and sending it */
   simple_serial_putc(0x00);
@@ -571,7 +572,7 @@ char *databuf = (char *)0x2000;
 static uint8 ps350_load_ent_name_for_pic(uint8 n_pic) {
   uint8 idx_img = n_pic-1; /* Counted from 0 */
   uint8 idx_dir = idx_img/100;
- 
+
   last_subdir = 0xFF;
   if (get_subdir_path(idx_dir) != 0) {
     return -1;
