@@ -97,8 +97,8 @@ static uint8 sierra_wakeup(CamSpeed speed) {
   simple_serial_set_speed(SER_BAUD_19200);
   simple_serial_set_parity(SER_PAR_EVEN);
 
-  /* Flush shit */
-  while (simple_serial_read_no_irq((char *)&c, 1) != EOF);
+  simple_serial_flush();
+
   return QT_MODEL_UNKNOWN;
 }
 #pragma warn(unused-param, pop)

@@ -18,9 +18,7 @@
         .export         _simple_serial_puts
         .export         _simple_serial_puts_nl
         .export         _simple_serial_write
-.ifdef SERIAL_ENABLE_IRQ
         .export         _simple_serial_flush
-.endif
         .export         simple_serial_compute_ptr_end
         .export         throbber_on, throbber_off, _serial_throbber_set
 
@@ -30,6 +28,7 @@
         .endif
 
         .import         _simple_serial_getc_with_timeout
+        .import         _serial_read_byte_direct
         .import         _serial_putc_direct, _strlen
         .import         pushax, popax
         .import         _is_iieenh
@@ -144,6 +143,11 @@ write_check:
         cpx     #$FF
         bne     _simple_serial_flush
         rts
+.endproc
+.else
+; Just read once, removes any waiting character.
+.proc _simple_serial_flush: near
+        jmp      _serial_read_byte_direct
 .endproc
 .endif
 
