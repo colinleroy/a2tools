@@ -76,8 +76,7 @@ void __fastcall__ build_scale_table(const char *ofname) {
   prev_xoff = 0;
   do {
     /* X cropping is handled in orig_y table */
-    xoff = ((col*200) / scaling_factor) * BPP;
-    printf("col %d xoff %u\n", col, xoff);
+    xoff = (((uint16)(col*200)) / scaling_factor) * BPP;
     if ((prev_xoff >> 8) != (xoff >> 8)) {
       orig_x_offset[col] = 0;
       special_x_orig_offset[col] = (uint8)xoff;
