@@ -224,6 +224,24 @@ dctconv_GCCSOURCES := \
 	decoders/dct/dct_platform.c \
 	decoders/scaler.c
 
+tiffconv_SOURCES := \
+	decoders/qt-conv.c \
+	decoders/tiff/tiff_setup_decode.c \
+	../lib/progress_bar.c \
+	../lib/zexec.c
+
+tiffconv_CC65SOURCES := \
+	decoders/scaler.s \
+	decoders/tiff/tiff.c \
+	../lib/asm/path_helper.s \
+	../lib/extrazp.s \
+	../lib/a2_features.s \
+	../lib/check_floppy.s
+
+tiffconv_GCCSOURCES := \
+	decoders/scaler.c \
+	decoders/tiff/tiff.c
+
 GCCSOURCES := \
 	../lib/extended_conio.c \
 	../lib/c/path_helper.c \
@@ -364,6 +382,30 @@ dctconv_GCCCFLAGS = \
 	-DDECODE_HEIGHT=240 \
 	-DDCTCONV=1 \
 
+tiffconv_CLCFLAGS = \
+	-DCACHE_SIZE=12288          --asm-define CACHE_SIZE=12288 \
+	-DRAW_X_OFFSET=0            --asm-define RAW_X_OFFSET=0 \
+	-DRAW_Y_OFFSET=0            --asm-define RAW_Y_OFFSET=0 \
+	-DRAW_WIDTH=640             --asm-define RAW_WIDTH=640 \
+	-DBAND_HEIGHT=40            --asm-define BAND_HEIGHT=40 \
+	-DFILE_WIDTH=256            --asm-define FILE_WIDTH=256 \
+	-DDECODE_WIDTH=640          --asm-define DECODE_WIDTH=640 \
+	-DDECODE_HEIGHT=480         --asm-define DECODE_HEIGHT=320 \
+	-DTIFFCONV=1 \
+	$(CLCFLAGS) -C ../../config/apple2enh-tiffconv.cfg \
+	--start-addr 0x1000  #Two file buffers
+
+tiffconv_GCCCFLAGS = \
+	-DCACHE_SIZE=12288 \
+	-DRAW_X_OFFSET=0 \
+	-DRAW_Y_OFFSET=0 \
+	-DRAW_WIDTH=640 \
+	-DBAND_HEIGHT=40 \
+	-DFILE_WIDTH=256 \
+	-DDECODE_WIDTH=640 \
+	-DDECODE_HEIGHT=480 \
+	-DTIFFCONV=1 \
+
 GCCCFLAGS = -g -Wall -Wno-pointer-sign -Wno-char-subscripts \
 	-Wno-unused-but-set-variable -Wno-unused-variable -Wno-unknown-pragmas \
 	-fno-omit-frame-pointer \
@@ -395,6 +437,8 @@ JPEGCONV.BZX: jpegconv.bin
 	zx02 -f $< $@
 DCTCONV.BZX: dctconv.bin
 	zx02 -f $< $@
+TIFFCONV.BZX: tiffconv.bin
+	zx02 -f $< $@
 
 QT1X0.DRV: slowtake.bin
 FUJI.DRV: slowtake.bin
@@ -410,7 +454,7 @@ SRRA.DRV: slowtake.bin
 # ../zxloader/zxloader.system: ../zxloader/loader.s
 # 	make -C ../zxloader/ clean all
 
-add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX CONFIG.BZX SLOWTAKE.BZX QKTKCONV.BZX RADCCONV.BZX JPEGCONV.BZX DCTCONV.BZX ../zxloader/zxloader.system
+add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX CONFIG.BZX SLOWTAKE.BZX QKTKCONV.BZX RADCCONV.BZX JPEGCONV.BZX DCTCONV.BZX TIFFCONV.BZX ../zxloader/zxloader.system
 	java -jar ../../bin/ac.jar -d $(IMG) $(PREFIX)BASIC.SYSTEM; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)CONFIG.SYSTEM SYS   < /share/cc65/target/apple2/util/zxloader.system; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)ABOUT.ZX BIN 0x2000 < ABOUT.ZX; \
@@ -427,11 +471,12 @@ add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX C
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)RADCCONV BIN 0x1000 < RADCCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)JPEGCONV BIN 0x1000 < JPEGCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DCTCONV BIN 0x1000  < DCTCONV.BZX; \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)TIFFCONV BIN 0x1000  < TIFFCONV.BZX; \
 	for r in ../image-viewer/imgview.bin; do \
 		java -jar ../../bin/ac.jar -as $(IMG) $(PREFIX)$$(basename $$r | sed "s/\.bin$///") BIN < $$r; \
 	done;
 
-quicktake.po: splash.h config.bin slowtake.bin qktkconv.bin radcconv.bin jpegconv.bin dctconv.bin loader.x86_64 qktkconv.x86_64 radcconv.x86_64 jpegconv.x86_64 dctconv.x86_64 ../image-viewer/imgview.bin
+quicktake.po: splash.h config.bin slowtake.bin qktkconv.bin radcconv.bin jpegconv.bin dctconv.bin tiffconv.bin loader.x86_64 qktkconv.x86_64 radcconv.x86_64 jpegconv.x86_64 dctconv.x86_64 tiffconv.x86_64 ../image-viewer/imgview.bin
 	cp $(CLEANDISK) $@; \
 	java -jar ../../bin/ac.jar -n $@ $(FLOP_NAME)
 	IMG=$@ PREFIX= make add_disk
@@ -477,6 +522,12 @@ dctconv.bin: $(dctconv_CC65SOURCES) $(dctconv_SOURCES)
 
 dctconv.x86_64: $(dctconv_SOURCES) $(dctconv_GCCSOURCES) $(GCCSOURCES)
 	gcc $(CFLAGS) $(GCCCFLAGS) $(dctconv_GCCCFLAGS) $^ $(GCCLDFLAGS) -o $@
+
+tiffconv.bin: $(tiffconv_CC65SOURCES) $(tiffconv_SOURCES)
+	cl65 --debug-info -Wl --dbgfile,"tiffconv.dbg" $(CFLAGS) $(tiffconv_CLCFLAGS) -vm -m tiffconv.map -o $@ $^ $(TARGET)-iobuf-0800.o
+
+tiffconv.x86_64: $(tiffconv_SOURCES) $(tiffconv_GCCSOURCES) $(GCCSOURCES)
+	gcc $(CFLAGS) $(GCCCFLAGS) $(tiffconv_GCCCFLAGS) $^ $(GCCLDFLAGS) -o $@
 
 loader.x86_64: tools/loader.c
 	gcc $(microserial_GCCCFLAGS) -g -O0 -o $@ -I/usr/include/SDL -I../lib $< ../lib/extended_conio.c ../lib/c/clrzone.c -lSDL_image -lSDL
