@@ -119,13 +119,15 @@ void qt_convert_image_with_crop(const char *filename, uint16 sx, uint16 sy, uint
       filename = "-JPEGCONV";
     } else if (!strncmp(magic, DCT_MAGIC, 4)) {
       filename = "-DCTCONV";
+    } else if (!strncmp(magic, TIFF_MAGIC, 4)) {
+      filename = "-TIFFCONV";
     } else {
       cputs("\r\nUnknown file type.\r\n");
       cgetc();
       return;
     }
 
-    snprintf(args, FILENAME_MAX + FOUR_NUM_WIDTH - 1, 
+    snprintf(args, FILENAME_MAX + FOUR_NUM_WIDTH - 1,
              "%s %s %d %d %d %d", filename, imgname, sx, sy, ex, ey);
 
     /* Don't unlink AUXHGR file */
@@ -953,8 +955,6 @@ void dither_to_hgr(const char *ofname) {
 
 extern uint8 serial_model;
 
-#pragma code-name(push, "SQUEEZE")
-
 static void dither_prepare(void) {
   if (is_thumb) {
     if (cam_features & CAM_CAN_GET_THUMBNAIL) {
@@ -965,6 +965,8 @@ static void dither_prepare(void) {
     histogram_equalize();
   }
 }
+
+#pragma code-name(push, "SQUEEZE")
 
 void qt_edit_image(const char *ofname, uint16 src_width) {
   init_data();

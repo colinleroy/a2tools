@@ -209,8 +209,7 @@ try_again:
   #endif
 
   if (ofd < 0) {
-    cputs("Can't open\r\n");
-    cputs(TMP_NAME);
+    cputs("Can't open "TMP_NAME"\r\n");
     cgetc();
     exit(0);
   }

@@ -4,8 +4,7 @@
 #include <stdlib.h>
 #include "../qt-conv.h"
 
-#define WH_OFFSET 544
-
+#define BPP 3
 
 #define EXIF_ENTRY_SIZE 12
 
@@ -27,6 +26,8 @@
 #endif
 
 static uint16 data_offset;
+extern uint16 read_size;
+extern uint16 skip_sequence[4];
 
 static void tiff_get_parameters(void) {
   uint32 ifd_offset;
@@ -46,7 +47,6 @@ static void tiff_get_parameters(void) {
 
   for (cur_entry = 0; cur_entry < num_entries; cur_entry++) {
     uint16 entry_offset = ifd_offset + sizeof(num_entries) + (EXIF_ENTRY_SIZE*cur_entry);
-    uint32 value;
     uint16 tag;
 
     READ16(tag, entry_offset);
@@ -66,16 +66,42 @@ static void tiff_get_parameters(void) {
 }
 
 char qt_setup_decode(void) {
-  uint16 v;
-
   if (!memcmp (cache_start, TIFF_MAGIC, 4)) {
     tiff_get_parameters();
+
+    read_size = width*BPP;
+
+    /* Compute which rows to read, and which to skip. */
     switch(width) {
-      case 640:
-      case 1024:
-      case 1280:
-      case 1600:
-      case 2048:  break;
+      case 640:   skip_sequence[0] = 640*BPP;
+                  skip_sequence[1] = 1280*BPP;
+                  skip_sequence[2] = 640*BPP;
+                  skip_sequence[3] = 1280*BPP;
+                  break;
+
+      case 1024:  skip_sequence[0] =
+                  skip_sequence[1] =
+                  skip_sequence[2] =
+                  skip_sequence[3] = 3072*BPP;
+                  break;
+
+      case 1280:  skip_sequence[0] =
+                  skip_sequence[1] =
+                  skip_sequence[2] =
+                  skip_sequence[3] = 5120*BPP;
+                  break;
+
+      case 1600:  skip_sequence[0] =
+                  skip_sequence[1] =
+                  skip_sequence[2] = 8000*BPP;
+                  skip_sequence[3] = 9600*BPP;
+                  break;
+
+      case 2048:  skip_sequence[0] =
+                  skip_sequence[1] =
+                  skip_sequence[2] =
+                  skip_sequence[3] = (uint16)14336*BPP;
+                  break;
       default:    goto err_out;
     }
   } else {
@@ -84,7 +110,6 @@ err_out:
     return -1;
   }
   lseek(ifd, data_offset, SEEK_SET);
-  read(ifd, cur_cache_ptr = cache, CACHE_SIZE);
 
   return 0;
 }

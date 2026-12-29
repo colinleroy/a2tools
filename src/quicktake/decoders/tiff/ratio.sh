@@ -18,6 +18,14 @@ for i in $(seq 0 191); do
   echo "line $i (pixels $SCALED_START - $SCALED_END)=> orig line $SH, pixels $PIXELS_START - $PIXELS_END (skip $SKIP)"
 done
 
+OFF=0
+SW=0
+for i in $(seq 0 255); do
+  LAST_START=$SW
+  SW=$((($i * $MULT)/$SCALE))
+  OFF=$(($SW-$LAST_START))
+  echo "pixel $i: from $SW (offset $OFF)"
+done
 # in pixels:
 # 640:  read 640, skip 640, read 640, skip 1280, repeat
 # 1024: read 1024, skip 3072, repeat

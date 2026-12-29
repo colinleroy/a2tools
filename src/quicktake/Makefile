@@ -231,7 +231,7 @@ tiffconv_SOURCES := \
 	../lib/zexec.c
 
 tiffconv_CC65SOURCES := \
-	decoders/scaler.s \
+	decoders/tiff/scaler.c \
 	decoders/tiff/tiff.c \
 	../lib/asm/path_helper.s \
 	../lib/extrazp.s \
@@ -239,7 +239,7 @@ tiffconv_CC65SOURCES := \
 	../lib/check_floppy.s
 
 tiffconv_GCCSOURCES := \
-	decoders/scaler.c \
+	decoders/tiff/scaler.c \
 	decoders/tiff/tiff.c
 
 GCCSOURCES := \
@@ -383,27 +383,23 @@ dctconv_GCCCFLAGS = \
 	-DDCTCONV=1 \
 
 tiffconv_CLCFLAGS = \
-	-DCACHE_SIZE=12288          --asm-define CACHE_SIZE=12288 \
+	-DCACHE_SIZE=6144           --asm-define CACHE_SIZE=6144 \
 	-DRAW_X_OFFSET=0            --asm-define RAW_X_OFFSET=0 \
 	-DRAW_Y_OFFSET=0            --asm-define RAW_Y_OFFSET=0 \
-	-DRAW_WIDTH=640             --asm-define RAW_WIDTH=640 \
-	-DBAND_HEIGHT=40            --asm-define BAND_HEIGHT=40 \
+	-DRAW_WIDTH=256             --asm-define RAW_WIDTH=256 \
+	-DBAND_HEIGHT=80            --asm-define BAND_HEIGHT=80 \
 	-DFILE_WIDTH=256            --asm-define FILE_WIDTH=256 \
-	-DDECODE_WIDTH=640          --asm-define DECODE_WIDTH=640 \
-	-DDECODE_HEIGHT=480         --asm-define DECODE_HEIGHT=320 \
 	-DTIFFCONV=1 \
 	$(CLCFLAGS) -C ../../config/apple2enh-tiffconv.cfg \
 	--start-addr 0x1000  #Two file buffers
 
 tiffconv_GCCCFLAGS = \
-	-DCACHE_SIZE=12288 \
+	-DCACHE_SIZE=6144 \
 	-DRAW_X_OFFSET=0 \
 	-DRAW_Y_OFFSET=0 \
-	-DRAW_WIDTH=640 \
-	-DBAND_HEIGHT=40 \
+	-DRAW_WIDTH=256 \
+	-DBAND_HEIGHT=80 \
 	-DFILE_WIDTH=256 \
-	-DDECODE_WIDTH=640 \
-	-DDECODE_HEIGHT=480 \
 	-DTIFFCONV=1 \
 
 GCCCFLAGS = -g -Wall -Wno-pointer-sign -Wno-char-subscripts \

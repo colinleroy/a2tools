@@ -10,6 +10,8 @@ elif [ "$1" = "50" ]; then
   EXT=KDC
 elif [ "$1" = "3000" ]; then
   EXT=DCT
+elif [ "$1" = "4000" ]; then
+  EXT=TIFF
 else
   EXT=QTK
 fi
@@ -51,6 +53,9 @@ if [ "$1" != "" ]; then
   elif [ "$1" = "3000" ]; then
     java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.DCT > /tmp/TEST$1.DCT
     ./dctconv.x86_64 /tmp/TEST$1.DCT 0 0 640 480
+  elif [ "$1" = "4000" ]; then
+    java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.TIFF > /tmp/TEST$1.TIFF
+    ./tiffconv.x86_64 /tmp/TEST$1.TIFF 0 0 640 480
   fi
   chmod 644 GREY HIST
   #get result from HD

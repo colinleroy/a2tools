@@ -204,7 +204,7 @@ static uint8 print_menu(void) {
     if (cam_features & CAM_CAN_SET_CAMERA_TIME)
       cputs(" T. Set camera time\r\n");
     if (cam_features & CAM_CAN_SET_QUALITY)
-      cprintf(" Q. Set quality to %s\r\n", 
+      cprintf(" Q. Set quality to %s\r\n",
               cam_get_quality_str(0, cam_info.quality_mode + 1));
     if (cam_features & CAM_CAN_SET_FLASH)
       cprintf(" F. Set flash to %s\r\n",
@@ -609,6 +609,9 @@ static uint8 setup(int argc, char *argv[]) {
     #if DEBUG_HD==3000
     zexec("-DCTCONV /HD/TEST3000.DCT 0 0 640 480");
     #endif
+    #if DEBUG_HD==4000
+    zexec("-TIFFCONV /HD/TEST4000.TIFF 0 0 640 480");
+    #endif
   }
 #endif
 #ifdef DEBUG_FLOPPY
@@ -628,6 +631,9 @@ static uint8 setup(int argc, char *argv[]) {
     #endif
     #if DEBUG_FLOPPY==3000
     zexec("-DCTCONV /QTTEST/TEST3000.DCT 0 0 640 480");
+    #endif
+    #if DEBUG_FLOPPY==4000
+    zexec("-TIFFCONV /QTTEST/TEST4000.TIFF 0 0 640 480");
     #endif
   }
 #endif
