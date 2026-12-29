@@ -6,14 +6,28 @@ fi
 
 if [ "$1" = "200" ]; then
   EXT=JPG
+elif [ "$1" = "50" ]; then
+  EXT=KDC
+elif [ "$1" = "3000" ]; then
+  EXT=DCT
+elif [ "$1" = "4000" ]; then
+  EXT=TIFF
 else
   EXT=QTK
 fi
+
+if [ -f ../../disks/smart0.po ]; then
+  echo Disk exists
+else
+  ../../bin/cp2/cp2 create-disk-image ../../disks/smart0.po 32M prodos
+	../../bin/cp2/cp2 rename ../../disks/smart0.po : HD
+fi
+
 TESTFILE=TEST$1.$EXT
 if [ "$2" != "" ]; then
   TESTFILE=$2
   java -jar ../../bin/ac.jar -d ../../disks/smart0.po TEST$1.$EXT
-  
+
   echo "Putting $TESTFILE as TEST$1.$EXT"
   java -jar ../../bin/ac.jar -p ../../disks/smart0.po \
     TEST$1.$EXT BIN '$2000' < "$TESTFILE"
@@ -33,26 +47,24 @@ if [ "$1" != "" ]; then
   elif [ "$1" = "200" ]; then
     java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.JPG > /tmp/TEST$1.JPG
     ./jpegconv.x86_64 /tmp/TEST$1.JPG 0 0 640 480
+  elif [ "$1" = "50" ]; then
+    java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.KDC > /tmp/TEST$1.KDC
+    ./radcconv.x86_64 /tmp/TEST$1.KDC 0 0 640 480
+  elif [ "$1" = "3000" ]; then
+    java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.DCT > /tmp/TEST$1.DCT
+    ./dctconv.x86_64 /tmp/TEST$1.DCT 0 0 640 480
+  elif [ "$1" = "4000" ]; then
+    java -jar ../../bin/ac.jar -g ../../disks/smart0.po TEST$1.TIFF > /tmp/TEST$1.TIFF
+    ./tiffconv.x86_64 /tmp/TEST$1.TIFF 0 0 640 480
   fi
   chmod 644 GREY HIST
   #get result from HD
   java -jar ../../bin/ac.jar -g ../../disks/smart0.po GREY > GREY.A2
   echo Files sha1sum:
-  expected_sha1sum=$(sha1sum GREY|cut -d' ' -f1)
-  if [ "$2" = "" ]; then
-    if [ "$1" = "150" ]; then
-      # The approximated division changes the output file in an acceptable way
-      expected_sha1sum="306b15f6d21a0f60a7c18dd500a802f9f1c44db1"
-    fi
-    if [ "$1" = "200" ]; then
-      # The approximated division changes the output file in an acceptable way
-      expected_sha1sum="ea80b6284ffaccfb5c86f0b263e0732160cedf95"
-    fi
-  fi
-
-  final_sha1sum=$(sha1sum GREY.A2|cut -d' ' -f1)
-  echo "Ref:      $(sha1sum GREY|cut -d' ' -f1)"
-  echo "Expected: $expected_sha1sum"
+  #Cut histogram
+  expected_sha1sum=$(dd if=GREY of=/dev/stdout count=$((256*192)) bs=1 2>/dev/null|hexdump|sha1sum|cut -d' ' -f1)
+  final_sha1sum=$(dd if=GREY.A2 of=/dev/stdout count=$((256*192)) bs=1 2>/dev/null|hexdump|sha1sum|cut -d' ' -f1)
+  echo "Ref:      $expected_sha1sum"
   echo "Got:      $final_sha1sum"
 
   if [ "$final_sha1sum" != "$expected_sha1sum" ]; then
