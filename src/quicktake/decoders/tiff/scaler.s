@@ -9,7 +9,7 @@
         .export         _raw_image, _cache
 
         .import         _write, _ofd, _reload_menu
-        .import         _width
+        .import         _width, _bpp
 
         .import         _cputs, _cgetc, _reload_menu
         .import         decsp4, pusha0, pushax, popax, incsp2
@@ -98,9 +98,12 @@ next_col:
         jsr     pushax
         lda     _scaling_factor   ; / scaling_factor
         jsr     tosudiva0
+        ldy     _bpp
+        cpy     #1
+        beq     :+
         jsr     mulax3            ; * BPP
 
-        cpx     prev_xoff_h       ; Insert special offset for page change
+:       cpx     prev_xoff_h       ; Insert special offset for page change
         beq     :+
 
         stx     prev_xoff_h       ; update prev xoff high

@@ -28,8 +28,6 @@
 #include "check_floppy.h"
 #include "a2_features.h"
 
-#define BPP 3
-
 uint16 histogram[256] = {0};
 uint8 cache[CACHE_SIZE];
 uint8 raw_image[BAND_HEIGHT * RAW_WIDTH];
@@ -37,6 +35,7 @@ uint8 raw_image[BAND_HEIGHT * RAW_WIDTH];
 uint16 crop_start_x, crop_start_y, crop_end_x, crop_end_y;
 uint16 effective_width;
 
+extern uint8 bpp;
 extern int ifd;
 extern int ofd;
 void reload_menu(const char *filename);
@@ -69,7 +68,7 @@ void __fastcall__ build_scale_table(const char *ofname) {
   prev_xoff = 0;
   do {
     /* X cropping is handled in orig_y table */
-    xoff = (((uint16)(col*200)) / scaling_factor) * BPP;
+    xoff = (((uint16)(col*200)) / scaling_factor) * bpp;
     if ((prev_xoff >> 8) != (xoff >> 8)) {
       orig_x_offset[col] = 0;
       special_x_orig_offset[col] = (uint8)xoff;
