@@ -231,8 +231,8 @@ tiffconv_SOURCES := \
 	../lib/zexec.c
 
 tiffconv_CC65SOURCES := \
-	decoders/tiff/scaler.c \
-	decoders/tiff/tiff.c \
+	decoders/tiff/scaler.s \
+	decoders/tiff/tiff.s \
 	../lib/asm/path_helper.s \
 	../lib/extrazp.s \
 	../lib/a2_features.s \

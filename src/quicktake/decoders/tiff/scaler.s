@@ -6,9 +6,9 @@
         .export         _crop_start_y, _crop_end_y
         .export         _histogram_low, _histogram_high
         .export         _special_x_orig_offset, _orig_x_offset
+        .export         _raw_image, _cache
 
         .import         _write, _ofd, _reload_menu
-        .import         _raw_image
         .import         _width
 
         .import         _cputs, _cgetc, _reload_menu
@@ -128,6 +128,10 @@ _histogram_low:         .res 256
 _histogram_high:        .res 256
 _orig_x_offset:         .res 256
 _special_x_orig_offset: .res 256
+.assert <* = 0, error
+_cache:                 .res CACHE_SIZE
+.assert <* = 0, error
+_raw_image:             .res BAND_HEIGHT*RAW_WIDTH
 
 col:                    .res 1
 prev_xoff_h:            .res 1

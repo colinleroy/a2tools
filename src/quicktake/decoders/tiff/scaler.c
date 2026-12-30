@@ -30,16 +30,9 @@
 
 #define BPP 3
 
-#ifdef __CC65__
-  #pragma static-locals(push, on)
-#endif
-
-#ifndef __CC65__
 uint16 histogram[256] = {0};
-#else
-uint8 histogram_low[256];
-uint8 histogram_high[256];
-#endif
+uint8 cache[CACHE_SIZE];
+uint8 raw_image[BAND_HEIGHT * RAW_WIDTH];
 
 uint16 crop_start_x, crop_start_y, crop_end_x, crop_end_y;
 uint16 effective_width;
