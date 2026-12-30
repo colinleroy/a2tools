@@ -436,6 +436,10 @@ DCTCONV.BZX: dctconv.bin
 	zx02 -f $< $@
 TIFFCONV.BZX: tiffconv.bin
 	zx02 -f $< $@
+IMGVIEW.BZX: ../image-viewer/imgview.bin
+	# Skip AppleSingle header
+	dd if=$< of=/tmp/imgview-no-hdr.bin bs=1 skip=58
+	zx02 -f /tmp/imgview-no-hdr.bin $@
 
 QT1X0.DRV: slowtake.bin
 FUJI.DRV: slowtake.bin
@@ -451,7 +455,7 @@ SRRA.DRV: slowtake.bin
 # ../zxloader/zxloader.system: ../zxloader/loader.s
 # 	make -C ../zxloader/ clean all
 
-add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX CONFIG.BZX SLOWTAKE.BZX QKTKCONV.BZX RADCCONV.BZX JPEGCONV.BZX DCTCONV.BZX TIFFCONV.BZX ../zxloader/zxloader.system
+add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX CONFIG.BZX SLOWTAKE.BZX QKTKCONV.BZX RADCCONV.BZX JPEGCONV.BZX DCTCONV.BZX TIFFCONV.BZX IMGVIEW.BZX ../zxloader/zxloader.system
 	java -jar ../../bin/ac.jar -d $(IMG) $(PREFIX)BASIC.SYSTEM; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)CONFIG.SYSTEM SYS   < /share/cc65/target/apple2/util/zxloader.system; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)ABOUT.ZX BIN 0x2000 < ABOUT.ZX; \
@@ -468,10 +472,8 @@ add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX C
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)RADCCONV BIN 0x1000 < RADCCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)JPEGCONV BIN 0x1000 < JPEGCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DCTCONV BIN 0x1000  < DCTCONV.BZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)TIFFCONV BIN 0x1000  < TIFFCONV.BZX; \
-	for r in ../image-viewer/imgview.bin; do \
-		java -jar ../../bin/ac.jar -as $(IMG) $(PREFIX)$$(basename $$r | sed "s/\.bin$///") BIN < $$r; \
-	done;
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)TIFFCONV BIN 0x1000 < TIFFCONV.BZX; \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)IMGVIEW BIN 0x4000  < IMGVIEW.BZX; \
 
 quicktake.po: splash.h config.bin slowtake.bin qktkconv.bin radcconv.bin jpegconv.bin dctconv.bin tiffconv.bin loader.x86_64 qktkconv.x86_64 radcconv.x86_64 jpegconv.x86_64 dctconv.x86_64 tiffconv.x86_64 ../image-viewer/imgview.bin
 	cp $(CLEANDISK) $@; \
