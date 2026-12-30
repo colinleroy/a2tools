@@ -106,11 +106,7 @@ uint8 qt_load_raw(uint16 top)
   for (row = BAND_HEIGHT; row != 0; row--) {
     uint16 x;
     /* Adapt indexes depending on the row's oddity */
-    if (row & 1) {
-      x = 1;
-    } else {
-      x = 0;
-    }
+    x = (row & 1);
 
     /* Initial set of the value two columns behind */
     ln_val = next_ln_val;
