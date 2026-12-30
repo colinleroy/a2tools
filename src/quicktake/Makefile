@@ -382,6 +382,7 @@ dctconv_GCCCFLAGS = \
 	-DDECODE_HEIGHT=240 \
 	-DDCTCONV=1 \
 
+# Tiff cache = one full 2048 pixels line (3 bytes per pixel)
 tiffconv_CLCFLAGS = \
 	-DCACHE_SIZE=6144           --asm-define CACHE_SIZE=6144 \
 	-DRAW_X_OFFSET=0            --asm-define RAW_X_OFFSET=0 \
