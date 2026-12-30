@@ -43,23 +43,17 @@ static void tiff_get_parameters(void) {
   READ32(ifd_offset, 4);
   READ16(num_entries, 8);
 
-  printf("IFD 0x%04X entries 0x%04X\n", ifd_offset, num_entries);
-
   for (cur_entry = 0; cur_entry < num_entries; cur_entry++) {
     uint16 entry_offset = ifd_offset + sizeof(num_entries) + (EXIF_ENTRY_SIZE*cur_entry);
     uint16 tag;
 
     READ16(tag, entry_offset);
-    printf("tag 0x%04X\n", tag);
     switch(tag) {
       case 0x0100: READ16(width, entry_offset+8);
-                   printf("Width %d\n", width);
                    break;
       case 0x0101: READ16(height, entry_offset+8);
-                   printf("Height %d\n", height);
                    break;
       case 0x0111: READ32(data_offset, entry_offset+8);
-                   printf("StripOffsets 0x%04x\n", data_offset);
                    break;
     }
   }

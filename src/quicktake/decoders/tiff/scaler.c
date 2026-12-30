@@ -35,10 +35,10 @@
 #endif
 
 #ifndef __CC65__
-extern uint16 histogram[256] = {0};
+uint16 histogram[256] = {0};
 #else
-extern uint8 histogram_low[256] = {0};
-extern uint8 histogram_high[256] = {0};
+uint8 histogram_low[256];
+uint8 histogram_high[256];
 #endif
 
 uint16 crop_start_x, crop_start_y, crop_end_x, crop_end_y;

@@ -45,8 +45,6 @@ extern uint8 histogram_low[256];
 extern uint8 histogram_high[256];
 #endif
 
-static uint16 pgbar_state;
-
 uint8 qt_load_raw(uint16 top) {
   uint8 *cur_out = raw_image;
   uint8 *cur;
@@ -54,8 +52,6 @@ uint8 qt_load_raw(uint16 top) {
   uint8 s, i;
   uint16 x_len;
   uint8 *dst_ptr = raw_image;
-
-  printf("loading top %d, cur_out %d\n", top, raw_image-cur_out);
 
   for (i = s = 0; i < BAND_HEIGHT*192UL/480; i++) {
     uint8 *cur_in = cache;
