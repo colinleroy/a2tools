@@ -362,19 +362,21 @@ try_again:
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 sierra_wakeup(CamSpeed speed) {
-  uint8 r;
   cputs("Pinging Sierra camera... ");
 
   /* Sierra cams at 115200bps throw framing errors
-   * on ACIA 6551. */
-  // my_speed = speed;
-  my_speed = SER_BAUD_19200;
-
-  r = QT_MODEL_UNKNOWN;
-  if (sierra_reset() == 0) {
-    r = QT_MODEL_SIERRA;
+   * on ACIA 6551. Still, try it */
+  my_speed = speed;
+  if (sierra_reset() == 0 && sierra_get_information() == 0) {
+    return QT_MODEL_SIERRA;
   }
-  return r;
+
+  /* Fallback to 19200. */
+  my_speed = SER_BAUD_19200;
+  if (sierra_reset() == 0) {
+    return QT_MODEL_SIERRA;
+  }
+  return QT_MODEL_UNKNOWN;
 }
 
 /* Done at reset time */
