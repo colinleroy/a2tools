@@ -216,7 +216,7 @@ static uint8 send_hello(CamSpeed speed) {
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 qt1x0_wakeup(CamSpeed speed) {
-  static uint8 c, model = QT_MODEL_UNKNOWN;
+  static uint8 model = QT_MODEL_UNKNOWN;
 
   cputs("Pinging QuickTake 1x0... ");
 

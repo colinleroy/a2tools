@@ -113,7 +113,6 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 dy10c_wakeup(CamSpeed speed) {
-  uint8 c;
   cputs("Pinging Dycam 10-C / Chinon ES-3000...");
 
   simple_serial_set_speed(SER_BAUD_9600);

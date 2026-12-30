@@ -151,7 +151,6 @@ static uint8 dx2x0_initialize(void) {
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 dc2x0_wakeup(CamSpeed speed) {
-  uint8 c;
   cputs("Pinging Kodak DC2x0...");
 
   simple_serial_set_speed(SER_BAUD_9600);
@@ -275,7 +274,6 @@ static void dc2x0_time_to_camera_date(time_t int_time, camera_date *date) {
 
 /* Camera tells how many pics left on each quality setting */
 static uint8 pics_left_on_card[] = {59, 61, 63};
-static uint8 pics_left_on_cam[] = {43, 45, 47};
 
 /* Get information from the camera */
 static uint8 dc2x0_get_information(void) {

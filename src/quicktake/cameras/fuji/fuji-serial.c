@@ -109,8 +109,6 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 fuji_wakeup(CamSpeed speed) {
-  uint8 c;
-
   cputs("Pinging Fuji camera... ");
 
   simple_serial_set_speed(SER_BAUD_9600);

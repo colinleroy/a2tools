@@ -45,7 +45,6 @@ static void kdc_get_parameters(void) {
 search_exif:
   for (cur_entry = 0; cur_entry < num_entries; cur_entry++) {
     uint16 entry_offset = ifd_offset + sizeof(num_entries) + (EXIF_ENTRY_SIZE*cur_entry);
-    uint32 value;
     uint16 tag;
 
     READ16(tag, entry_offset);
@@ -54,20 +53,18 @@ search_exif:
       if (tag != 0x014A) {
         continue;
       }
-      READ32(value, entry_offset+8);
-      ifd_offset = value;
+      READ32(ifd_offset, entry_offset+8);
       READ16(num_entries, ifd_offset);
       found_subifd = 1;
       goto search_exif;
     } else {
       /* We're now looking for width/height */
-      READ32(value, entry_offset+8);
       switch(tag) {
       case 0x0100: READ16(width, entry_offset+8);       break;
       case 0x0101: READ16(height, entry_offset+8);      break;
       case 0x0111: READ32(data_offset, entry_offset+8); break;
-      case 0x9102: READ32(value, entry_offset+8);
-                   kodak_cbpp = cache[value+3];         break;
+      case 0x9102: READ32(kodak_cbpp, entry_offset+8);
+                   kodak_cbpp = cache[kodak_cbpp+3];    break;
       }
     }
   }

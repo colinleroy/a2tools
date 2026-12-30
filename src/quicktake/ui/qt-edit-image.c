@@ -1015,6 +1015,7 @@ uint8 qt_view_image(const char *filename, const char *cmd) {
   state_set(STATE_EDIT, 0, NULL);
   reopen_start_device();
   zexec(args);
+  return -1; /* We shouldn't reach here. */
 }
 
 #pragma code-name(pop)

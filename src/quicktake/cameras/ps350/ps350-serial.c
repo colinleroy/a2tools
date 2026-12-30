@@ -204,7 +204,6 @@ uint8 ps350_get_eot_and_ack(void) {
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 ps350_wakeup(CamSpeed speed) {
-  uint8 c;
   cputs("Pinging Canon Powershot 350... ");
 
   simple_serial_set_speed(SER_BAUD_9600);
@@ -309,14 +308,13 @@ err_out:
 uint8 is_multi = 0;
 static uint8 ps350_get_result(void) {
   if (ps350_read_packet() != 0) {
-err_out:
     return -1;
   }
 #ifndef __CC65__
   if (!is_multi) {
     if (buffer[PS350_TYPE_IDX] != command_packet[PS350_TYPE_IDX]
      || buffer[PS350_CMD_IDX] != command_packet[PS350_CMD_IDX]) {
-      goto err_out;
+      return -1;
     }
   }
   PC_DEBUG_BUFFER("Got reply: ", buffer, PS350_PKT_LEN);
