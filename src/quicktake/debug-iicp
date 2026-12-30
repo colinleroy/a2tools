@@ -33,4 +33,5 @@ if [ "$2" != "" ]; then
     TEST$1.$EXT BIN '$2000' < "$TESTFILE"
 fi
 
-make clean all DEBUG_FLOPPY=$TYPE && mame apple2cp -window -flop1 quicktake.po -flop4 ../../disks/flop35.po -resolution 560x384 -printer null_modem -bitb socket.localhost:2001 -modem null_modem -bitb2 socket.localhost:2000 -nomouse -debug
+make clean all DEBUG_FLOPPY=$TYPE && mame apple2cp -window \
+  -flop1 quicktake.po -resolution 560x384 -printer null_modem -bitb socket.localhost:2001 -modem null_modem -bitb2 socket.localhost:2000 -nomouse -debug
