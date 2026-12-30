@@ -63,35 +63,38 @@ char qt_setup_decode(void) {
   if (!memcmp (cache_start, TIFF_MAGIC, 4)) {
     tiff_get_parameters();
 
-    read_size = width*BPP;
-
     /* Compute which rows to read, and which to skip. */
     switch(width) {
-      case 640:   skip_sequence[0] = 640*BPP;
-                  skip_sequence[1] = 1280*BPP;
-                  skip_sequence[2] = 640*BPP;
-                  skip_sequence[3] = 1280*BPP;
+      case 640:   read_size = (640*BPP)+128;
+                  skip_sequence[0] = (640*BPP)-128;
+                  skip_sequence[1] = (1280*BPP)-128;
+                  skip_sequence[2] = (640*BPP)-128;
+                  skip_sequence[3] = (1280*BPP)-128;
                   break;
 
-      case 1024:  skip_sequence[0] =
+      case 1024:  read_size = 1024*BPP;
+                  skip_sequence[0] =
                   skip_sequence[1] =
                   skip_sequence[2] =
                   skip_sequence[3] = 3072*BPP;
                   break;
 
-      case 1280:  skip_sequence[0] =
+      case 1280:  read_size = (1280*BPP)+256;
+                  skip_sequence[0] =
                   skip_sequence[1] =
                   skip_sequence[2] =
-                  skip_sequence[3] = 5120*BPP;
+                  skip_sequence[3] = (5120*BPP)-256;
                   break;
 
-      case 1600:  skip_sequence[0] =
+      case 1600:  read_size = (1600*BPP)+320;
+                  skip_sequence[0] =
                   skip_sequence[1] =
-                  skip_sequence[2] = 8000*BPP;
-                  skip_sequence[3] = 9600*BPP;
+                  skip_sequence[2] = (8000*BPP)-320;
+                  skip_sequence[3] = (9600*BPP)-320;
                   break;
 
-      case 2048:  skip_sequence[0] =
+      case 2048:  read_size = 2048*BPP;
+                  skip_sequence[0] =
                   skip_sequence[1] =
                   skip_sequence[2] =
                   skip_sequence[3] = (uint16)14336*BPP;
