@@ -109,6 +109,8 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 fuji_wakeup(CamSpeed speed) {
+  uint8 tries = 2;
+
   cputs("Pinging Fuji camera... ");
 
   simple_serial_set_speed(SER_BAUD_9600);
@@ -117,6 +119,7 @@ static uint8 fuji_wakeup(CamSpeed speed) {
   simple_serial_flush();
 
   /* Speed unused there */
+again:
   end_session();
 
   if (fuji_send_ping(SHORT_WAIT) == 0) {
@@ -124,6 +127,8 @@ static uint8 fuji_wakeup(CamSpeed speed) {
     PC_DEBUG_PRINTF("Getting information\n");
     fuji_get_information();
     return QT_MODEL_FUJI;
+  } else if (--tries) {
+    goto again;
   } else {
     cputs("Timeout.");
     return QT_MODEL_UNKNOWN;

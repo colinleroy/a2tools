@@ -101,8 +101,11 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 dc50_wakeup(CamSpeed speed) {
+  uint8 tries = 2;
+
   cputs("Pinging Kodak DC50...");
 
+again:
   simple_serial_set_speed(SER_BAUD_9600);
   simple_serial_set_parity(SER_PAR_NONE);
 
@@ -113,6 +116,8 @@ static uint8 dc50_wakeup(CamSpeed speed) {
 
   if (dc50_set_speed(speed) == 0) {
     return QT_MODEL_DC50;
+  } else if (--tries) {
+    goto again;
   }
   return QT_MODEL_UNKNOWN;
 }

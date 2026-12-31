@@ -113,8 +113,11 @@ extern thumb_info th_info;
  * Returns 0 if successful, -1 otherwise
  */
 static uint8 dy10c_wakeup(CamSpeed speed) {
+  uint8 tries = 2;
+
   cputs("Pinging Dycam 10-C / Chinon ES-3000...");
 
+again:
   simple_serial_set_speed(SER_BAUD_9600);
   simple_serial_set_parity(SER_PAR_EVEN);
 
@@ -125,6 +128,8 @@ static uint8 dy10c_wakeup(CamSpeed speed) {
 
   if (dy10c_set_speed(speed) == 0) {
     return QT_MODEL_DY10C;
+  } else if (--tries) {
+    goto again;
   }
   return QT_MODEL_UNKNOWN;
 }
