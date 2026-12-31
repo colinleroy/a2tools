@@ -643,10 +643,12 @@ static uint8 setup(int argc, char *argv[]) {
   if (state_load(STATE_EDIT, &is_reedit, &reedit_name) == 0) {
       qt_edit_image(reedit_name, is_reedit);
       state_set(STATE_EDIT, 0, NULL);
+      return 0; /* Don't try to connect */
   } else if (argc == 3) {
     is_reedit = atoi(argv[2]);
     if (is_reedit) {
       qt_edit_image(argv[1], is_reedit);
+      return 0; /* Don't try to connect */
     }
   }
 
