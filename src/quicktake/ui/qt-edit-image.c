@@ -81,6 +81,16 @@ static char imgname[FILENAME_MAX];
 #endif
 static char args[FILENAME_MAX + FOUR_NUM_WIDTH];
 
+static uint8 is_kdc(void) {
+  char *ptr = buffer;
+  while (IS_NOT_NULL(ptr = memchr(ptr+1, 'K', BUFFER_SIZE))) {
+    if (!strncmp(ptr, "Kodak", 5)) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
 #pragma code-name(push, "SQUEEZE")
 
 extern unsigned char exec_pass;
@@ -104,23 +114,28 @@ void qt_convert_image_with_crop(const char *filename, uint16 sx, uint16 sy, uint
   if (imgname[0]) {
     int fd = open(imgname, O_RDONLY);
     if (fd > 0) {
-      read(fd, magic, 4);
-      magic[4] = '\0';
+      read(fd, buffer, BUFFER_SIZE);
       close(fd);
     }
 
     reopen_start_device();
 
-    if (!strcmp(magic, QKTK_MAGIC)) {
+    if (!memcmp(buffer, QKTK_MAGIC, 4)) {
       filename = "-QKTKCONV";
-    } else if (!strcmp(magic, QKTN_MAGIC) || !strcmp(magic, KDC_MAGIC)) {
+    } else if (!memcmp(buffer, QKTN_MAGIC, 4)) {
       filename = "-RADCCONV";
-    } else if (!strncmp(magic, JPEG_EXIF_MAGIC, 3)) {
+    } else if (!memcmp(buffer, JPEG_EXIF_MAGIC, 3)) {
       filename = "-JPEGCONV";
-    } else if (!strncmp(magic, DCT_MAGIC, 4)) {
+    } else if (!memcmp(buffer, DCT_MAGIC, 4)) {
       filename = "-DCTCONV";
-    } else if (!strncmp(magic, TIFF_MAGIC, 4)) {
+    } else if (!memcmp(buffer, TIFF_MAGIC_LE, 4)) {
       filename = "-TIFFCONV";
+    } else if (!memcmp(buffer, TIFF_MAGIC_BE, 4)) {
+      if (is_kdc()) {
+        filename = "-RADCCONV";
+      } else {
+        filename = "-TIFFCONV";
+      }
     } else {
       cputs("\r\nUnknown file type.\r\n");
       cgetc();
@@ -966,8 +981,6 @@ static void dither_prepare(void) {
   }
 }
 
-#pragma code-name(push, "SQUEEZE")
-
 void qt_edit_image(const char *ofname, uint16 src_width) {
   init_data();
   set_scrollwindow(20, scrh);
@@ -1002,6 +1015,8 @@ void qt_edit_image(const char *ofname, uint16 src_width) {
   close (ifd);
   ifd = -1;
 }
+
+#pragma code-name(push, "SQUEEZE")
 
 uint8 qt_view_image(const char *filename, const char *cmd) {
   if (filename) {

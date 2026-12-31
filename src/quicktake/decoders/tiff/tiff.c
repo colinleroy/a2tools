@@ -15,8 +15,12 @@
 /* Shared with qt-conv.c */
 char decoder_name[] = "TIFF";
 
+/* data_offset updated to mirror position in file, so we spare
+ * 192 GET_MARK MLI calls (1s)
+ */
+extern uint32 data_offset;
 uint16 read_size;
-uint16 skip_sequence[4];
+uint16 skip_sequence[8];
 uint8 *cache_start = cache;
 
 extern uint8 cache[CACHE_SIZE];
@@ -40,7 +44,7 @@ uint8 qt_load_raw(uint16 top) {
   for (i = s = 0; i < BAND_HEIGHT*192UL/480; i++) {
     uint8 xoff;
 
-    read(ifd, cache, read_size);
+    data_offset += read(ifd, cache, read_size);
 
     /* Handle my *width* pixels */
     cur_orig_x = orig_x_offset + 0;
@@ -69,9 +73,10 @@ first_col:
     } while (--x_len);
 
     /* Skip */
-    lseek(ifd, skip_sequence[s], SEEK_CUR);
+    data_offset += skip_sequence[s];
+    lseek(ifd, data_offset, SEEK_SET);
     s++;
-    s %= 4;
+    s %= 8;
   }
   return 0;
 }

@@ -38,8 +38,6 @@ unsigned char exec_pass = 0;
   #pragma static-locals(push, on)
 #endif
 
-char magic[5] = "????";
-
 #define WELCOME_STR "Welcome to Quicktake for Apple II - (c) Colin Leroy-Mira, https://colino.net\r\n"
 
 static int8 check_file_existence(char *filename, uint8 silent);

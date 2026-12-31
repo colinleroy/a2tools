@@ -1,6 +1,7 @@
 MULT=200
 case "$1" in
   640) SCALE=80;;
+  800) SCALE=64;;
   1024) SCALE=50;;
   1280) SCALE=40;;
   1600) SCALE=32;;
@@ -33,4 +34,4 @@ done
 # 1600: read 1600, skip 8000, read 1600, skip 8000, read 1600, skip 8000, read 1600, skip 9600, repeat
 # 2048: read 2048, skip 14336, repeat
 
-#in bytes: multiply by three
+#in bytes: multiply by BPP

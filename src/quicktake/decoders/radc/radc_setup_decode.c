@@ -16,8 +16,8 @@ extern uint8 kodak_cbpp;
 #define READ32(value, offset) do {                \
   ((unsigned char *)&value)[0] = cache[offset+3]; \
   ((unsigned char *)&value)[1] = cache[offset+2]; \
-  ((unsigned char *)&value)[3] = cache[offset+0]; \
   ((unsigned char *)&value)[2] = cache[offset+1]; \
+  ((unsigned char *)&value)[3] = cache[offset+0]; \
 } while (0)
 
 #define READ16(value, offset) do {                \
@@ -82,7 +82,7 @@ char qt_setup_decode(void) {
       data_offset = 738;
     else
       data_offset = 736;
-  } else if (!memcmp (cache_start, KDC_MAGIC, 4)) {
+  } else if (!memcmp (cache_start, TIFF_MAGIC_BE, 4)) {
     kdc_get_parameters();
     if (width == 756 && height == 504) {
       width = 768/2;

@@ -63,6 +63,7 @@ config_SOURCES := \
 	../lib/serial/asm/ser_params.s \
 	../lib/serial/asm/simple_serial_configure.s \
 	../lib/asm/scrollwindow.s \
+	../lib/asm/clrzone.s \
 	../lib/FVTABZ.s \
 	../lib/platform_sleep.s \
 	../lib/zexec.c
@@ -385,6 +386,7 @@ dctconv_GCCCFLAGS = \
 # Tiff cache = one full 2048 pixels line (3 bytes per pixel)
 tiffconv_CLCFLAGS = \
 	-DCACHE_SIZE=6144           --asm-define CACHE_SIZE=6144 \
+	-DINITIAL_CACHE_READ=1024   --asm-define INITIAL_CACHE_READ=1024 \
 	-DRAW_X_OFFSET=0            --asm-define RAW_X_OFFSET=0 \
 	-DRAW_Y_OFFSET=0            --asm-define RAW_Y_OFFSET=0 \
 	-DRAW_WIDTH=256             --asm-define RAW_WIDTH=256 \
@@ -396,6 +398,7 @@ tiffconv_CLCFLAGS = \
 
 tiffconv_GCCCFLAGS = \
 	-DCACHE_SIZE=6144 \
+	-DINITIAL_CACHE_READ=1024 \
 	-DRAW_X_OFFSET=0 \
 	-DRAW_Y_OFFSET=0 \
 	-DRAW_WIDTH=256 \
@@ -458,22 +461,22 @@ SRRA.DRV: slowtake.bin
 add_disk: ABOUT.ZX QT1X0.ZX FUJI.ZX DC50.ZX DC2X0.ZX DY10C.ZX PS350.ZX SRRA.ZX CONFIG.BZX SLOWTAKE.BZX QKTKCONV.BZX RADCCONV.BZX JPEGCONV.BZX DCTCONV.BZX TIFFCONV.BZX IMGVIEW.BZX ../zxloader/zxloader.system
 	java -jar ../../bin/ac.jar -d $(IMG) $(PREFIX)BASIC.SYSTEM; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)CONFIG.SYSTEM SYS   < /share/cc65/target/apple2/util/zxloader.system; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)ABOUT.ZX BIN 0x2000 < ABOUT.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)QT1X0.ZX BIN 0xC00  < QT1X0.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)FUJI.ZX BIN 0xC00   < FUJI.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DC50.ZX BIN 0xC00   < DC50.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DC2X0.ZX BIN 0xC00  < DC2X0.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DY10C.ZX BIN 0xC00  < DY10C.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)PS350.ZX BIN 0xC00  < PS350.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)SRRA.ZX BIN 0xC00   < SRRA.ZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)CONFIG BIN 0xC00    < CONFIG.BZX; \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)ABOUT.ZX BIN 0x2000 < ABOUT.ZX;     \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)QT1X0.ZX BIN  0xC00 < QT1X0.ZX;     \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)FUJI.ZX  BIN  0xC00 < FUJI.ZX;      \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DC50.ZX  BIN  0xC00 < DC50.ZX;      \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DC2X0.ZX BIN  0xC00 < DC2X0.ZX;     \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DY10C.ZX BIN  0xC00 < DY10C.ZX;     \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)PS350.ZX BIN  0xC00 < PS350.ZX;     \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)SRRA.ZX  BIN  0xC00 < SRRA.ZX;      \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)CONFIG   BIN  0xC00 < CONFIG.BZX;   \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)SLOWTAKE BIN 0x1A00 < SLOWTAKE.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)QKTKCONV BIN 0x1000 < QKTKCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)RADCCONV BIN 0x1000 < RADCCONV.BZX; \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)JPEGCONV BIN 0x1000 < JPEGCONV.BZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DCTCONV BIN 0x1000  < DCTCONV.BZX; \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)DCTCONV  BIN 0x1000 < DCTCONV.BZX;  \
 	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)TIFFCONV BIN 0x1000 < TIFFCONV.BZX; \
-	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)IMGVIEW BIN 0x4000  < IMGVIEW.BZX; \
+	java -jar ../../bin/ac.jar -p $(IMG) $(PREFIX)IMGVIEW  BIN 0x4000 < IMGVIEW.BZX;  \
 
 quicktake.po: splash.h config.bin slowtake.bin qktkconv.bin radcconv.bin jpegconv.bin dctconv.bin tiffconv.bin loader.x86_64 qktkconv.x86_64 radcconv.x86_64 jpegconv.x86_64 dctconv.x86_64 tiffconv.x86_64 ../image-viewer/imgview.bin
 	cp $(CLEANDISK) $@; \

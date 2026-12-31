@@ -24,8 +24,8 @@ extern uint8 *cur_cache_ptr;
 
 #define QKTK_MAGIC      "qktk"
 #define QKTN_MAGIC      "qktn"
-#define KDC_MAGIC       "MM\0*"
-#define TIFF_MAGIC      "II*\0"
+#define TIFF_MAGIC_LE   "II*\0"
+#define TIFF_MAGIC_BE   "MM\0*"
 #define JPEG_EXIF_MAGIC "\377\330\377\340"
 #define DCT_MAGIC       "Cdcx"
 

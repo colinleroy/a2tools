@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "a2_features.h"
+#include "clrzone.h"
 #include "simple_serial.h"
 #include "path_helper.h"
 #include "platform.h"
@@ -12,25 +13,34 @@
 typedef struct _cam_driver {
   char *driver_name;
   char *camera_name;
+  uint8 note;
 } cam_driver;
 
-static cam_driver cameras[] = {
-  {"QT1X0.ZX", "Apple Quicktake 100, 150"},
-  {"FUJI.ZX",  "Apple Quicktake 200"},
-  {"PS350.ZX", "Canon PowerShot 350"},
-  {"DY10C.ZX", "Chinon ES-3000"},
-  {"DY10C.ZX", "Dycam 10-C"},
-  {"SRRA.ZX",  "Epson PhotoPC PCDC001"},
-  {"FUJI.ZX",  "Fujifilm DS-7, DX-8"},
-  {"DC50.ZX",  "Kodak DC50 Zoom"},
-  {"DC2X0.ZX", "Kodak DC200"},
-  {"PS350.ZX", "Konika Q-Mini"},
-  {"SRRA.ZX",  "Nikon Coolpix 800, 900, 950, 990, 995"},
-  {"PS350.ZX", "Panasonic NV-DCF1"},
-  {"SRRA.ZX",  "Sanyo VPC-G1, VPC-G200"},
-  {"SRRA.ZX",  "Sierra Imaging SD640"},
+static char *notes[] = {
+  NULL,
+  "Note: Decoding limited to 640x480 JPEG pictures",
+  "Note: Decoding limited to TIFF pictures and 640x480 JPEG pictures",
+};
 
-  {NULL, NULL}
+static cam_driver cameras[] = {
+  {"SRRA.ZX",  "Agfa ePhoto series", 1},
+  {"QT1X0.ZX", "Apple Quicktake 100, 150", 0},
+  {"FUJI.ZX",  "Apple Quicktake 200", 0},
+  {"PS350.ZX", "Canon PowerShot 350", 0},
+  {"DY10C.ZX", "Chinon ES-3000", 0},
+  {"DY10C.ZX", "Dycam 10-C", 0},
+  {"SRRA.ZX",  "Epson PhotoPC series", 1},
+  {"FUJI.ZX",  "Fujifilm DS, DX, MX series", 1},
+  {"DC50.ZX",  "Kodak DC50 Zoom", 0},
+  {"DC2X0.ZX", "Kodak DC200, DC210, DC215", 1},
+  {"PS350.ZX", "Konika Q-Mini", 0},
+  {"SRRA.ZX",  "Nikon Coolpix 800, 900, 950, 990, 995", 1},
+  {"SRRA.ZX",  "Olympus Camedia series", 2},
+  {"PS350.ZX", "Panasonic NV-DCF1", 0},
+  {"SRRA.ZX",  "Sanyo VPC series", 1},
+  {"SRRA.ZX",  "Sierra Imaging SD640", 0},
+
+  {NULL, NULL, 0}
 };
 
 static void camera_configure(void) {
@@ -42,6 +52,7 @@ static void camera_configure(void) {
   for (i = 0; cameras[i].driver_name; i++) {
     gotoxy(2, i); cputs(cameras[i].camera_name);
   }
+
   max_driver_num = i - 1;
 
   i = 0;
@@ -63,6 +74,11 @@ static void camera_configure(void) {
 select:
     gotoxy(0, i);
     cputc('>');
+
+    gotoxy(0, 19); clreol();
+    if (cameras[i].note) {
+      cputs(notes[cameras[i].note]);
+    }
   }
   /* Copy the selected driver name to the ser_params struct */
   strcpy(ser_params.extra_parameters, cameras[i].driver_name);

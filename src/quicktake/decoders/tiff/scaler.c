@@ -52,6 +52,7 @@ void __fastcall__ build_scale_table(const char *ofname) {
   effective_width = 321; /* Make sure we can't crop */
   switch (width) {
     case 640:  scaling_factor = 80; break;
+    case 800:  scaling_factor = 64; break;
     case 1024: scaling_factor = 50; break;
     case 1280: scaling_factor = 40; break;
     case 1600: scaling_factor = 32; break;

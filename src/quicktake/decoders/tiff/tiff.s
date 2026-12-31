@@ -3,7 +3,7 @@
         .export         _cache_start
         .import         _histogram_low, _histogram_high
         .import         _special_x_orig_offset, _orig_x_offset
-        .import         _raw_image, _cache
+        .import         _raw_image, _cache, _data_offset
 
         .import         _lseek, _read, _ifd
         .import         decsp4, decsp6
@@ -20,46 +20,29 @@ _cache_start:     .addr _cache
 .segment "BSS"
 
 _read_size:       .res 2
-_skip_sequence:   .res 8
+_skip_sequence:   .res 16
 s:                .res 1
 row:              .res 1
 
 .segment "CODE"
 
 .proc _qt_load_raw
-        lda     #<_raw_image
-        sta     store_dest_pixel+1
+        .assert <_raw_image = 0, error; Need aligned destination buffer
         lda     #>_raw_image
         sta     store_dest_pixel+2
 
-        lda     #(BAND_HEIGHT*192/480)
+        lda     #(BAND_HEIGHT*192/480); BAND_HEIGHT is num unscaled lines.
         sta     row
 
         lda     #0
         sta     s
 
 next_row:
-        lda     #<_cache
-        sta     load_source_pixel+1
-        lda     #>_cache
+        .assert <_cache = 0, error; Need aligned cache
+        lda     #>_cache          ; Each row is read at cache start
         sta     load_source_pixel+2
 
-        jsr     decsp4            ; Prepare to call read
-        ldy     #$03
-        lda     #$00              ; ifd is never going to be > 255
-        sta     (c_sp),y
-        dey
-        lda     _ifd
-        sta     (c_sp),y
-        dey
-        lda     #>_cache
-        sta     (c_sp),y
-        dey
-        lda     #<_cache
-        sta     (c_sp),y
-        lda     _read_size
-        ldx     _read_size+1
-        jsr     _read
+        jsr     read_line
 
         ldy     #$00
         ldx     _orig_x_offset    ; Preload the first X offset, and
@@ -81,7 +64,7 @@ next_x:
         beq     inc_orig_y_high
 
 load_source_pixel:
-        lda     $FFFF,x           ; patched, get current pixel
+        lda     _cache,x          ; patched, get current pixel
 store_dest_pixel:
         sta     _raw_image,y      ; Store scaled
 
@@ -92,15 +75,48 @@ store_dest_pixel:
 check_x:
         iny
         bne     next_x
-        inc     store_dest_pixel+2; Next output page and next line
+        inc     store_dest_pixel+2; Scaled line done. Next output page and next line
 
-        jsr     skip_lines
+        jsr     skip_lines        ; Skip the next lines for vertical scaling
 
-        dec     row
+        dec     row               ; On to the next scaled row!
         bne     next_row
 
         lda     #0
         tax
+        rts
+.endproc
+
+.proc read_line
+        jsr     decsp4            ; Prepare to call read
+        ldy     #$03
+        lda     #$00              ; ifd is never going to be > 255
+        sta     (c_sp),y
+        dey
+        lda     _ifd
+        sta     (c_sp),y
+        dey
+        lda     #>_cache
+        sta     (c_sp),y
+        dey
+        lda     #<_cache
+        sta     (c_sp),y
+        lda     _read_size
+        ldx     _read_size+1
+        jsr     _read
+
+        clc                       ; Update data_offset (+= what we just read)
+        adc     _data_offset+0
+        sta     _data_offset+0
+        txa
+        adc     _data_offset+1
+        sta     _data_offset+1
+        lda     #0
+        adc     _data_offset+2
+        sta     _data_offset+2
+        lda     #0
+        adc     _data_offset+3
+        sta     _data_offset+3
         rts
 .endproc
 
@@ -114,28 +130,41 @@ check_x:
         sta     (c_sp),y
         dey
 
-
-        lda     #$00              ; Whence is 32bits
-        sta     (c_sp),y
-        dey
-        sta     (c_sp),y
-        dey
-
+        clc                       ; Update data_offset (+= skip_sequence[s])
         ldx     s
+        lda     _skip_sequence,x
+        adc     _data_offset+0
+        sta     _data_offset+0
         lda     _skip_sequence+1,x
+        adc     _data_offset+1
+        sta     _data_offset+1
+        lda     #0
+        adc     _data_offset+2
+        sta     _data_offset+2
+        lda     #0
+        adc     _data_offset+3
+        sta     _data_offset+3
+
+        sta     (c_sp),y          ; Push it to stack for seek
+        dey
+        lda     _data_offset+2
         sta     (c_sp),y
         dey
-        lda     _skip_sequence,x
+
+        lda     _data_offset+1
+        sta     (c_sp),y
+        dey
+        lda     _data_offset+0
         sta     (c_sp),y
 
-        inx                       ; Wrap skip_sequence
+        inx                       ; Wrap skip_sequence (s++ % 8)
         inx
-        cpx     #7
+        cpx     #15
         bcc     :+
         ldx     #0
 :       stx     s
 
-        lda     #<SEEK_CUR
-        ldx     #>SEEK_CUR
+        lda     #<SEEK_SET
+        ldx     #>SEEK_SET
         jmp     _lseek
 .endproc

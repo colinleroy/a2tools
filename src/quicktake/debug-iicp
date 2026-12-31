@@ -34,4 +34,4 @@ if [ "$2" != "" ]; then
 fi
 
 make clean all DEBUG_FLOPPY=$TYPE && mame apple2cp -window \
-  -flop1 quicktake.po -resolution 560x384 -printer null_modem -bitb socket.localhost:2001 -modem null_modem -bitb2 socket.localhost:2000 -nomouse -debug
+  -flop1 quicktake.po -resolution 560x384 -printer null_modem -bitb socket.localhost:2001 -modem null_modem -bitb2 socket.localhost:2000 -nomouse -debug -fdc:2 35dd -fdc:3 35dd

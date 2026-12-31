@@ -13,7 +13,7 @@
 
         .import         _cputs, _cgetc, _reload_menu
         .import         decsp4, pusha0, pushax, popax, incsp2
-        .import         mulax3, tosudiva0, tosumula0
+        .import         tosudiva0, tosumula0
 
         .importzp       tmp1, c_sp
 
@@ -51,6 +51,8 @@ HGR_HEIGHT = 192
         ldx     _width+1
         cpx     #>640
         beq     scale_640
+        cpx     #>800
+        beq     scale_800
         cpx     #>1024
         beq     scale_1024
         cpx     #>1280
@@ -69,6 +71,9 @@ default:
         brk
 scale_640:
         lda     #80
+        jmp     finish_scale
+scale_800:
+        lda     #64
         jmp     finish_scale
 scale_1024:
         lda     #50
@@ -98,12 +103,11 @@ next_col:
         jsr     pushax
         lda     _scaling_factor   ; / scaling_factor
         jsr     tosudiva0
-        ldy     _bpp
-        cpy     #1
-        beq     :+
-        jsr     mulax3            ; * BPP
+        jsr     pushax
+        lda     _bpp
+        jsr     tosumula0         ; * BPP
 
-:       cpx     prev_xoff_h       ; Insert special offset for page change
+        cpx     prev_xoff_h       ; Insert special offset for page change
         beq     :+
 
         stx     prev_xoff_h       ; update prev xoff high
