@@ -5,12 +5,11 @@
 
 typedef enum _qt_state_kind {
   STATE_GET      = 0,
-  STATE_PREVIEW,
-  STATE_EDIT
+  STATE_PREVIEW
 } qt_state_kind;
 
-uint8 state_load(uint8 state_num, uint16 *num, char **edit_name);
-uint8 state_set(uint8 state_num, uint16 num, const char *edit_name);
+uint8 state_load(uint8 state_num, uint16 *num);
+uint8 state_set(uint8 state_num, uint16 num);
 void state_unlink(void);
 
 #endif

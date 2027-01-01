@@ -575,7 +575,6 @@ write_error:
     c = tolower(cgetc());
   }
   if (c == 'v' || c == 'p') {
-    state_set(STATE_EDIT, src_width, (char *)buffer);
     qt_view_image((char *)buffer, c == 'v' ? NULL:"-p");
     goto done;
   }
@@ -1026,8 +1025,7 @@ uint8 qt_view_image(const char *filename, const char *cmd) {
   }
 
   init_text();
-  exec_pass = 1;
-  state_set(STATE_EDIT, 0, NULL);
+  exec_pass = 0;
   reopen_start_device();
   zexec(args);
   return -1; /* We shouldn't reach here. */

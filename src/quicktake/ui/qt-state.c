@@ -29,7 +29,7 @@ static uint8 state_io(int mode) {
   if (fd <= 0) {
     return -1;
   }
-  
+
   if (mode == O_RDONLY) {
     c = read(fd, &state, sizeof(state));
   } else {
@@ -43,7 +43,7 @@ static uint8 state_io(int mode) {
   return 0;
 }
 
-uint8 state_load(uint8 state_num, uint16 *num, char **edit_name) {
+uint8 state_load(uint8 state_num, uint16 *num) {
   uint8 n;
 
   if (state_io(O_RDONLY) != 0) {
@@ -51,9 +51,6 @@ uint8 state_load(uint8 state_num, uint16 *num, char **edit_name) {
   }
   n = state.num[state_num];
   if (n != 0) {
-    if (state_num == STATE_EDIT) {
-      *edit_name = state.edit_name;
-    }
     *num = n;
     return 0;
   }
@@ -62,14 +59,11 @@ uint8 state_load(uint8 state_num, uint16 *num, char **edit_name) {
 
 #pragma code-name(push, "LC")
 
-uint8 state_set(uint8 state_num, uint16 num, const char *edit_name) {
+uint8 state_set(uint8 state_num, uint16 num) {
   if (state_io(O_RDONLY) != 0) {
     bzero(&state, sizeof(state));
   }
   state.num[state_num] = num;
-  if (state_num == STATE_EDIT) {
-    strcpy(state.edit_name, edit_name);
-  }
   return state_io(O_WRONLY|O_CREAT);
 }
 

@@ -140,7 +140,7 @@ again:
     if (IS_NOT_NULL(set_filename)) {
       return 0;
     }
-    state_set(STATE_GET, tmp, NULL);
+    state_set(STATE_GET, tmp);
     exec_pass = 1;
     qt_convert_image(filename);
   } else {
@@ -337,7 +337,7 @@ static void get_one_picture(uint8 num_pics) {
 
   buf[0] = '\0';
 
-  if (state_load(STATE_GET, &tmp, NULL) == 0) {
+  if (state_load(STATE_GET, &tmp) == 0) {
     if (tmp < num_pics)
       sprintf(buf, "%u", tmp + 1);
   }
@@ -436,7 +436,7 @@ static void show_thumbnails(uint8 num_pics) {
   init_graphics(1, 0);
   hgr_mixon();
 
-  if (state_load(STATE_PREVIEW, &tmp, NULL) == 0) {
+  if (state_load(STATE_PREVIEW, &tmp) == 0) {
     i = tmp;
     if (i > num_pics) {
       i = 0;
@@ -465,7 +465,7 @@ err_thumb_io:
     }
 
     tmp = i;
-    state_set(STATE_PREVIEW, tmp, NULL);
+    state_set(STATE_PREVIEW, tmp);
     sprintf(thumb_buf, "Thumbnail %d", i);
     clear_dhgr();
     qt_edit_image(thumb_buf, THUMB_WIDTH*2);
@@ -549,7 +549,6 @@ uint8 load_driver(char *drv, CamSpeed speed);
 #pragma code-name(push, "RT_ONCE")
 static uint8 setup(int argc, char *argv[]) {
   uint16 is_reedit = 0;
-  char *reedit_name;
 
   /* We want the fastest speed possible, let driver figure out
    * what it can do */
@@ -640,11 +639,7 @@ static uint8 setup(int argc, char *argv[]) {
   print_welcome();
 
   serial_model = QT_MODEL_UNKNOWN;
-  if (state_load(STATE_EDIT, &is_reedit, &reedit_name) == 0) {
-      qt_edit_image(reedit_name, is_reedit);
-      state_set(STATE_EDIT, 0, NULL);
-      return 0; /* Don't try to connect */
-  } else if (argc == 3) {
+  if (argc == 3) {
     is_reedit = atoi(argv[2]);
     if (is_reedit) {
       qt_edit_image(argv[1], is_reedit);
