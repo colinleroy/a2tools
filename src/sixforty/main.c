@@ -66,6 +66,13 @@ static void do_text(void) {
   dhgr_init_done = 0;
 }
 
+static void do_graphics(void) {
+  init_graphics(monochrome, is_dhgr);
+  hgr_mixon();
+  set_scrollwindow(20, scrh);
+  clrscr();
+}
+
 void display_post(post_t *post) {
   /* If re-displaying same post, spare the query. */
   if (!strcmp(post->id, last_displayed)) {
@@ -91,12 +98,7 @@ void display_post(post_t *post) {
     is_dhgr = surl_read_image_to_screen(len);
 
 print_description:
-    if (!dhgr_init_done) {
-      init_graphics(monochrome, is_dhgr);
-      hgr_mixon(); /* Legend on by default */
-      dhgr_init_done = 1;
-      set_scrollwindow(20, scrh);
-    }
+    do_graphics();
     strcpy(last_displayed, post->id);
 
     clrscr();
@@ -126,8 +128,6 @@ print_description:
     dputs(in_random ? " Random":" Sequential");
   }
 }
-
-#pragma code-name(push, "LC")
 
 static void info(char *str) {
   clrscr();
@@ -180,10 +180,13 @@ static void save_creds(void) {
   free(creds);
 }
 
-static void list_cameras(unsigned char max_lines) {
+#pragma code-name(push, "LC")
+
+static void list_cameras(void) {
   int i, lines_printed;
   unsigned char even = 0;
 
+  do_text();
   for (i = lines_printed = 0; i < num_cameras; i++) {
     char *cam = cameras[i];
     if (IS_NOT_NULL(cam)) {
@@ -194,7 +197,8 @@ static void list_cameras(unsigned char max_lines) {
         dputs("\r\n");
         lines_printed++;
       }
-      if (lines_printed == max_lines) {
+      /* Max lines ? */
+      if (lines_printed == 22) {
         dputs("Press a key to continue...");
         cgetc();
         dputs("\r\n");
@@ -204,7 +208,7 @@ static void list_cameras(unsigned char max_lines) {
   }
 }
 
-static unsigned char get_camera_from_list(unsigned char max_lines) {
+static unsigned char get_camera_from_list() {
 ask_cam:
   dputs("\r\nCamera (0 for list, number to specify, Enter to skip):\r\n");
   small_buf[0] = '\0';
@@ -214,11 +218,59 @@ ask_cam:
     case '\0':
       return 0;
     case '0':
-      list_cameras(max_lines);
+      list_cameras();
       goto ask_cam;
     default:
       return atoi(small_buf);
   }
+}
+
+static uint8 load_file_to_screen(const char *filename) {
+  int size;
+  int fd = open(filename, O_RDONLY);
+
+  if (fd < 0) {
+    return EIO;
+  }
+
+  size = lseek(fd, 0, SEEK_END);
+  if (size != 8184 && size != 8192 && size != 16384) {
+    /* Not (D)HGR */
+    close(fd);
+    return EINVAL;
+  }
+  lseek(fd, 0, SEEK_SET);
+
+  /* Invalidate last displayed post */
+  last_displayed[0] = '\0';
+
+  is_dhgr = (size > 8192) && can_dhgr;
+
+  /* Read to MAIN */
+  read (fd, (char *)0x2000, 8192);
+  if (is_dhgr) {
+    /* Copy to AUX if file is DHGR */
+    int ofd;
+
+    /* Only one FD possible to save RAM */
+    close(fd);
+    ofd = open(hgr_auxfile, O_WRONLY);
+    if (ofd > 0) {
+      write(ofd, (char *)0x2000, 8192);
+      close(ofd);
+      /* Reopen input file. */
+      fd = open(filename, O_RDONLY);
+      lseek(fd, 8192, SEEK_SET);
+    } else {
+      return EINVAL;
+    }
+    /* Read second page to MAIN */
+    read (fd, (char *)0x2000, 8192);
+  }
+
+  close(fd);
+
+  return 0;
 }
 
 static char prepare_post_upload(void) {
@@ -227,16 +279,32 @@ static char prepare_post_upload(void) {
 
   do_text();
 
-  filename = file_select(0, "Select an HGR, DHGR, QTK or JPG image");
+  filename = file_select(0, "Select an image (HGR, DHGR, QTK or JPG)");
   if (IS_NULL(filename)) {
     return EIO;
   }
 
-  dputs("\r\nDescription: ");
+  x = load_file_to_screen(filename);
+  switch (x) {
+    case EIO:
+      dputs(": Error loading file.\r\n");
+      cgetc();
+      return EIO;
+    case EINVAL:
+      dputs(": Preview not possible for this file.\r\n\r\n");
+      break;
+    case 0:
+      do_graphics();
+  }
+
+  dputs("Description (empty to cancel post): ");
   description = malloc0(512);
   dget_text_multi(description, 512, NULL, 0);
+  if (description[0] == '\0') {
+    return 0;
+  }
 
-  cam_id = get_camera_from_list(22);
+  cam_id = get_camera_from_list();
 
   dputs("\r\nUploading... ");
   x = wherex();
@@ -261,6 +329,8 @@ static char prepare_post_upload(void) {
   return r;
 }
 
+#pragma code-name(pop)
+
 static void prepare_comment_upload(post_t *post) {
   char *comment = malloc0(256);
 
@@ -276,12 +346,6 @@ static void prepare_comment_upload(post_t *post) {
 static unsigned char wait_keypress(unsigned char seconds) {
   platform_interruptible_msleep(1000*seconds);
   return kbhit();
-}
-
-#pragma code-name(pop)
-
-void cleanup(void) {
-  save_creds();
 }
 
 static void prepare_post_edit(post_t *post) {
@@ -306,7 +370,7 @@ static void prepare_post_edit(post_t *post) {
   dget_text_multi(post->description, 511, NULL, 0);
   api_patch_post(post, 'S', "description", post->description);
 
-  cam_id = get_camera_from_list(3);
+  cam_id = get_camera_from_list();
   if (cam_id) {
     char cam_id_str[4];
     snprintf(cam_id_str, 3, "%d", cam_id);
@@ -354,8 +418,6 @@ int main(void) {
 
   reserve_auxhgr_file();  /* Sets can_dhgr */
 
-  atexit(&cleanup);
-
   try_videomode(VIDEOMODE_80COL);
 
   serial_throbber_set((void *)0x07F7);
@@ -367,18 +429,16 @@ int main(void) {
   vsdrive_install();
 
 #ifdef __APPLE2__
-  init_graphics(monochrome, 0);
-  hgr_mixon();
-  set_scrollwindow(20, scrh);
-  clrscr();
+  do_graphics();
 #endif
 
   dputs("Welcome to SixForty. Press H for help.\r\n");
-  
+
   while (api_login(load_creds()) != 0) {
     clrscr();
     dputs("Login failed.\r\n");
   }
+  save_creds();
 
   api_load_cameras();
 

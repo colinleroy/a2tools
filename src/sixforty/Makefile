@@ -10,8 +10,6 @@ GENERAL_CFLAGS := \
 	--asm-define SERIAL_ENABLE_IRQ \
 	-DAPPLE2_INCLUDE_IIE_CHARS \
 
-START_ADDR := 0x1100
-
 GCCCFLAGS = -g -O0 -DCONF_FILE_PATH=\"/etc/a2tools/tty.conf\" \
 	-I ../lib -I ../stp -I . -Wall -Wno-format \
 	-Wno-unused-function -Wno-char-subscripts -Wno-unknown-pragmas \
